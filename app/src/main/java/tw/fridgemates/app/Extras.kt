@@ -157,30 +157,3 @@ internal fun RecognitionTools(photo: String, enabled: Boolean, owner: String, de
     if (suggestion.isNotBlank()) TextButton(onClick = { use(suggestion); suggestion = "" }) { Text("採用 " + suggestion) }
 }
 
-@Composable
-internal fun RecipePanel(foods: List<Food>) {
-    val pantry = foods.map { it.name }.distinct().take(18)
-    Pane {
-        Text("可用食材", style = MaterialTheme.typography.titleMedium)
-        Text(pantry.joinToString("、").ifBlank { "目前沒有可用食材。" })
-    }
-    if (pantry.isNotEmpty()) {
-        val produce = pantry.filter { name -> listOf("菜", "蔥", "椒", "菇", "番茄", "瓜", "蘿蔔").any { it in name } }
-        val starch = pantry.firstOrNull { name -> listOf("飯", "麵", "吐司", "麵包").any { it in name } }
-        val protein = pantry.firstOrNull { name -> listOf("肉", "雞", "蛋", "豆腐", "魚").any { it in name } }
-        Pane {
-            Text("優先使用", style = MaterialTheme.typography.titleMedium)
-            Text(pantry.take(3).joinToString("、") + "。清單依到期日排列。")
-        }
-        if (produce.isNotEmpty()) Pane {
-            Text("蔬菜湯", style = MaterialTheme.typography.titleMedium)
-            Text("推薦食材：" + produce.take(3).joinToString("、"))
-            Text("把蔬菜洗淨切好，較硬的先入鍋，煮軟後再加葉菜，最後調味。")
-        }
-        if (starch != null && (protein != null || produce.isNotEmpty())) Pane {
-            Text("主食配菜", style = MaterialTheme.typography.titleMedium)
-            Text(listOfNotNull(starch, protein, produce.firstOrNull()).joinToString("、"))
-            Text("將配料分開處理並充分煮熟，再搭配主食。")
-        }
-    }
-}

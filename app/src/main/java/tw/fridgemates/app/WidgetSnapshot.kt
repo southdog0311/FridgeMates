@@ -15,8 +15,13 @@ internal fun widgetPreview(context: Context) = widgetPrefs(context).getBoolean("
 internal fun setWidgetPreview(context: Context, demo: Boolean) {
     widgetPrefs(context).edit().putBoolean("demo", demo).apply()
     PantryWidget.refresh(context)
+    requestWidgetUpdate(context)
 }
+internal fun accountMatchesWidget(context: Context, expected: String?): Boolean =
+    (context.applicationContext as FridgeMatesApplication).auth?.currentUser?.uid == expected
+
 internal fun storeWidgetSnapshot(context: Context, snapshot: WidgetSnapshot, demo: Boolean = false, owner: String? = null) {
+    if (!demo && !accountMatchesWidget(context, owner)) return
     val prefix = if (demo) "demo_" else ""
     val edit = widgetPrefs(context).edit().putInt(prefix + "count", snapshot.soon)
         .putInt(prefix + "expired", snapshot.expired)

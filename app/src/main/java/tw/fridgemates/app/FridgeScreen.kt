@@ -45,6 +45,18 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val widgetDay = vm.today.toEpochDay()
+    val widgetHorizon = widgetDay + reminderPrefs(context).getInt("days", 3)
+    val widgetCounts = vm.foods?.let { rows ->
+        WidgetSnapshot.fromFoods(if (cloud) rows.filter { it.ownerId == vm.ownerId } else rows,
+            widgetDay, widgetHorizon)
+    }
+    LaunchedEffect(widgetCounts, cloud, demoActions != null, store.groupId) {
+        if (widgetCounts != null && demoActions == null && PantryWidget.isInstalled(context)) {
+            if (cloud) requestWidgetUpdate(context)
+            else storeWidgetSnapshot(context, widgetCounts)
+        }
+    }
     var chooseMember by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf(widgetPreview(context)) }
     val title = if (demoActions != null) demoActions.group.name else group?.name ?: if (exitGuest != null) "訪客清單" else "我的食物"

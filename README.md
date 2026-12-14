@@ -8,7 +8,7 @@
 
 - [完整體驗指南](docs/DEMO.md)
 - [商品條碼測試卡](docs/barcode-test.png)
-- [版本日誌](CHANGELOG.md)
+- [完整版本日誌 1.0–3.0.4](CHANGELOG.md)
 
 ![桌面食物櫃小工具](docs/widget.png)
 
@@ -51,5 +51,5 @@ Firebase 設定檔和本機資料不納入 Git。App 的訪客資料和展示資
 
 辨識順序為本機已存品名、台灣離線索引、全球線上查詢。離線索引由 Open Food Facts 所提供的開放資料產出，當前版本包含 8,845 筆有效條碼和品名。全球線上查詢需要網路，涵蓋程度取決於公用資料庫。未收錄的商品可輸入品名並儲存，下次在同一裝置使用同一帳號掃描時可讀取。
 
-資料庫來源、授權與可重建步驟請見 [資料索引說明](app/src/main/assets/catalog/LICENSE.txt) 和 [索引建置程式](tools/build_barcode_catalog.py)。資料庫依 ODbL 1.0、個別內容依 DbCL 1.0 提供。離線食譜與裝置端辨識不使用付費 Gemini 服務。
+資料庫來源、授權與可重建步驟請見 [資料索引說明](app/src/main/assets/catalog/LICENSE.txt) 和 [索引建置程式](tools/build_barcode_catalog.py)。資料庫依 ODbL 1.0、個別內容依 DbCL 1.0 提供。離線智慧菜單可選食材並產生料理步驟與另備清單。這項功能與裝置端辨識都不用付費 Gemini 服務。
 

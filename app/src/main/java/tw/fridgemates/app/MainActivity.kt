@@ -123,7 +123,10 @@ private fun CloudSession(database: FoodDatabase, firestore: FirebaseFirestore, a
         }
     }
     val account = vm.account
-    androidx.compose.runtime.LaunchedEffect(account?.uid) { PantryWidget.refresh(context) }
+    androidx.compose.runtime.LaunchedEffect(account?.uid) {
+        PantryWidget.refresh(context)
+        if (PantryWidget.isInstalled(context)) requestWidgetUpdate(context)
+    }
     when {
         account != null -> key(account.uid) {
             val groups = remember(firestore) { FirestoreGroupRepository(firestore) }

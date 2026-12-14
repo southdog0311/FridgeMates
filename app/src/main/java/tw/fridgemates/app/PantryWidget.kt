@@ -7,16 +7,23 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 
+private const val WIDGET_REFRESH_ACTION = "tw.fridgemates.app.REFRESH_WIDGET"
 internal const val WIDGET_DEMO_ACTION = "tw.fridgemates.app.DEMO_WIDGET"
 internal fun widgetPrefs(context: Context) = context.getSharedPreferences("pantry_widget", 0)
 
 class PantryWidget : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == WIDGET_REFRESH_ACTION) requestWidgetUpdate(context)
+        else super.onReceive(context, intent)
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refresh(context)
-        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<ExpiryWorker>().build())
+        requestWidgetUpdate(context)
     }
     companion object {
         fun isInstalled(context: Context): Boolean = AppWidgetManager.getInstance(context)
@@ -41,8 +48,16 @@ class PantryWidget : AppWidgetProvider() {
             if (demo) intent.action = WIDGET_DEMO_ACTION
             views.setOnClickPendingIntent(R.id.widget_main, PendingIntent.getActivity(context, 10,
                 intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            val refreshIntent = Intent(context, PantryWidget::class.java).setAction(WIDGET_REFRESH_ACTION)
+            views.setOnClickPendingIntent(R.id.widget_refresh, PendingIntent.getBroadcast(context, 11,
+                refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, PantryWidget::class.java), views)
         }
     }
 }
 
+
+internal fun requestWidgetUpdate(context: Context) {
+    WorkManager.getInstance(context).enqueueUniqueWork("refresh-reminders",
+        ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ExpiryWorker>().build())
+}

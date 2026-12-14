@@ -286,8 +286,7 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
                 }
             }
             Page.BULK -> item { BulkPanel(board,vm,go) }
-            Page.COOK -> item { RecipePanel(active.filter { (it.shared || it.ownerId==board.uid) &&
-                it.expiryDay >= vm.today.toEpochDay() }.sortedBy { it.expiryDay }) }
+            Page.COOK -> item { RecipePanel(usableRecipeFoods(active, board.uid, vm.today)) }
             Page.SETTINGS -> item { ReminderSettings() }
             else -> Unit
         }

@@ -90,7 +90,7 @@ internal enum class Page(val label: String, val icon: Int) {
     FEED("動態", R.drawable.ic_history), ME("我的", R.drawable.ic_person),
     SHOP("共用採購", R.drawable.ic_bag), TEAM("空間成員", R.drawable.ic_group),
     CLEAN("清櫃日", R.drawable.ic_calendar), STATS("每月報告", R.drawable.ic_chart),
-    BIN("回收桶", R.drawable.ic_trash), COOK("食材靈感", R.drawable.ic_bowl),
+    BIN("回收桶", R.drawable.ic_trash), COOK("智慧菜單", R.drawable.ic_bowl),
     BULK("批次新增", R.drawable.ic_plus), SETTINGS("提醒與外觀", R.drawable.ic_scene),
     HISTORY("歷史紀錄", R.drawable.ic_history)
 }

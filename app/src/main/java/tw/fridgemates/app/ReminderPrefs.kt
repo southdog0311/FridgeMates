@@ -50,7 +50,7 @@ internal fun ReminderSettings() {
         Text("提前幾天提醒")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1,3,7).forEach { choice -> FilterChip(days == choice, {
-                days=choice; prefs.edit().putInt("days",choice).apply()
+                days=choice; prefs.edit().putInt("days",choice).apply(); requestWidgetUpdate(context)
             }, label = { Text(choice.toString()+" 天") }) }
         }
         HourControl("每日提醒",hour) { hour=it; prefs.edit().putInt("hour",it).apply() }
@@ -63,10 +63,7 @@ internal fun ReminderSettings() {
             HourControl("結束",until) {until=it; prefs.edit().putInt("until",it).apply()}
         }
         Text("Android 會依省電與網路狀況調整通知時間。",style=MaterialTheme.typography.bodySmall,color=Muted)
-        TextButton(onClick = {
-            WorkManager.getInstance(context).enqueueUniqueWork("refresh-reminders", ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<ExpiryWorker>().build())
-        }) { Text("立即更新到期狀態") }
+        TextButton(onClick = { requestWidgetUpdate(context) }) { Text("立即更新到期狀態") }
         ScenePicker()
         AppearanceToggle()
     }
