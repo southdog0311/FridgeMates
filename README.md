@@ -1,5 +1,19 @@
 # FridgeMates
 
+以 Kotlin、Jetpack Compose、Room 與 Firebase 建立的 Android 共用食物管理 App。
+
+## 專案導覽與使用方式
+
+App 面向宿舍、家庭與辦公室，管理食物位置、持有人、到期日及取用規則，並提供共用空間、採購、提醒、桌面小工具與展示模式。
+
+建置條件由 `app/build.gradle.kts` 核對，使用 JDK 17、Android SDK 35，最低 Android API 26。現有 README 已提供建置、Firebase、測試與資料授權細節，完整內容保留於下方。
+
+`ARCHITECTURE.md` 說明架構，`docs/DEMO.md` 提供體驗流程，`CHANGELOG.md` 記錄版本變動。此輪針對文件與設定做靜態核對，裝置功能與雲端同步仍需執行既有測試驗證。
+
+## 既有專案說明
+
+# FridgeMates
+
 給宿舍、家庭和辦公室的 Android 食物管理 App。把冰箱、食物櫃和零食架放進同一份清單，標記持有人、位置與到期日。每筆食物可設定為個人專用、自由取用、取用前詢問或公費採購。
 
 ## 先試玩
@@ -53,3 +67,8 @@ Firebase 設定檔和本機資料不納入 Git。App 的訪客資料和展示資
 
 資料庫來源、授權與可重建步驟請見 [資料索引說明](app/src/main/assets/catalog/LICENSE.txt) 和 [索引建置程式](tools/build_barcode_catalog.py)。資料庫依 ODbL 1.0、個別內容依 DbCL 1.0 提供。離線智慧菜單可選食材並產生料理步驟與另備清單。這項功能與裝置端辨識都不用付費 Gemini 服務。
 
+## 文件依據
+
+本文件依公開主分支的目錄、既有文件與可讀取原始碼整理。上述指令與操作流程尚待實際環境驗證。
+
+[GitHub 專案](https://github.com/southdog0311/FridgeMates)
