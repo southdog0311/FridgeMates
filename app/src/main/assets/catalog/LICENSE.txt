@@ -1,0 +1,16 @@
+Open Food Facts Taiwan barcode index
+
+Source: Open Food Facts contributors
+https://huggingface.co/datasets/openfoodfacts/product-database
+
+Database: Open Database License 1.0
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Individual contents: Database Contents License 1.0
+https://opendatacommons.org/licenses/dbcl/1-0/
+
+This standalone SQLite index contains a filtered selection of product identifiers and names.
+The selection includes products tagged as sold in Taiwan or whose barcode starts with 471.
+A barcode prefix does not identify a product's place of manufacture.
+The unencrypted index is distributed separately as well as inside the APK.
+To regenerate it, see tools/build_barcode_catalog.py in the project.

@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_title">食物櫃</string>
+    <string name="widget_soon">即將到期</string>
+    <string name="widget_expired">已過期</string>
+    <string name="widget_open">查看清單  →</string>
+    <string name="widget_open_demo">進入展示冰箱  →</string>
+</resources>
+

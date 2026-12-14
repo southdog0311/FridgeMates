@@ -1,0 +1,26 @@
+.gradle/
+.kotlin/
+.idea/
+.*-tools/
+**/build/
+local.properties
+google-services.json
+*.iml
+
+node_modules/
+*-debug.log
+
+# Local work, package outputs, and private configuration
+/tmp/
+/output/
+.firebase/
+.firebaserc
+firebase-debug.*
+.env
+.env.local
+.env.*.local
+*.jks
+*.keystore
+*.apk
+*.aab
+__pycache__/

@@ -1,0 +1,7 @@
+{
+  "source": "https://huggingface.co/datasets/openfoodfacts/product-database/resolve/f8194242117b5fced464112006add3e611a1cd7b/food.parquet",
+  "license": "ODbL-1.0 and DbCL-1.0",
+  "selection": "Taiwan country tag or 471 barcode prefix, valid GTIN with product or generic name",
+  "products": 8845,
+  "built_at": "2026-12-14T05:26:00.993343+00:00"
+}

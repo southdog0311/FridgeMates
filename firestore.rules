@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function ownsFood() {
+      return signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+    function textWithin(value, limit) {
+      return value is string && value.size() > 0 && value.size() <= limit;
+    }
+    function validFood(data) {
+      let required = ['ownerId', 'name', 'ownerName', 'location', 'expiryDay', 'shared'];
+      let allowed = required.concat(['quantity', 'photo', 'state', 'history', 'tag', 'trashed', 'createdAt', 'editedAt']);
+      let quantity = data.get('quantity', 1);
+      let state = data.get('state', 'active');
+      return data.keys().hasAll(required) && data.keys().hasOnly(allowed)
+        && textWithin(data.ownerId, 128)
+        && textWithin(data.name, 80) && textWithin(data.ownerName, 60)
+        && textWithin(data.location, 80)
+        && data.expiryDay is int && data.expiryDay >= -719162 && data.expiryDay <= 2932896
+        && data.shared is bool && data.get('trashed', false) is bool
+        && data.get('tag', '') in ['', 'ASK', 'FUND']
+        && (data.get('tag', '') != 'ASK' || !data.shared)
+        && (data.get('tag', '') != 'FUND' || data.shared)
+        && data.get('createdAt', 0) is int && data.get('editedAt', 0) is int
+        && quantity is int && quantity >= 0 && quantity <= 999
+        && state in ['active', 'eaten', 'discarded']
+        && ((state == 'active' && quantity > 0) || (state != 'active' && quantity == 0))
+        && data.get('photo', '') is string && data.get('photo', '').size() <= 80000
+        && data.get('history', []) is list && data.get('history', []).size() <= 1000;
+    }
+    function member(groupId) {
+      return signedIn() && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.members;
+    }
+    function expiredAdmin(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data.adminId == request.auth.uid
+        && resource.data.expiryDay < math.floor((request.time.toMillis() + 28800000) / 86400000);
+    }
+    function editMetadata() {
+      return ownsFood() && !resource.data.get('trashed', false)
+        && !request.resource.data.get('trashed', false)
+        && request.resource.data.get('createdAt', 0) == resource.data.get('createdAt', 0)
+        && resource.data.get('state', 'active') == 'active'
+        && request.resource.data.get('quantity', 1) == resource.data.get('quantity', 1)
+        && request.resource.data.get('state', 'active') == resource.data.get('state', 'active')
+        && request.resource.data.get('history', []) == resource.data.get('history', []);
+    }
+    function stockAction(groupId) {
+      let next = request.resource.data;
+      let old = resource.data;
+      let history = next.get('history', []);
+      let event = history[history.size() - 1];
+      let quantity = old.get('quantity', 1);
+      let take = event.kind == 'TAKE';
+      let discard = event.kind == 'DISCARD';
+      let remaining = take ? quantity - 1 : 0;
+      return !old.get('trashed', false) && old.get('state', 'active') == 'active' && quantity > 0
+        && next.diff(old).affectedKeys().hasOnly(['quantity', 'state', 'history'])
+        && history == old.get('history', []).concat([event])
+        && event.keys().hasAll(['operationId', 'actorId', 'actorName', 'kind', 'quantity', 'atMillis'])
+        && event.keys().hasOnly(['operationId', 'actorId', 'actorName', 'kind', 'quantity', 'atMillis'])
+        && event.operationId is string && event.operationId.matches('[a-f0-9-]{36}')
+        && event.actorId == request.auth.uid && textWithin(event.actorName, 80)
+        && event.atMillis is int
+        && event.atMillis >= request.time.toMillis() - 300000
+        && event.atMillis <= request.time.toMillis() + 300000
+        && event.quantity == (take ? 1 : quantity)
+        && next.quantity == remaining
+        && next.state == (remaining > 0 ? 'active' : (discard ? 'discarded' : 'eaten'))
+        && ((take && (ownsFood() || old.shared))
+          || (event.kind == 'EAT' && ownsFood())
+          || (discard && (ownsFood() || expiredAdmin(groupId))));
+    }
+    function undo() {
+      let old = resource.data;
+      let next = request.resource.data;
+      let h = old.get('history', []);
+      let last = h[h.size()-1];
+      let e = next.history[h.size()];
+      let now = request.time.toMillis();
+      return !old.get('trashed', false)
+        && next.diff(old).affectedKeys().hasOnly(['history','quantity','state'])
+        && last.kind in ['TAKE','EAT','DISCARD'] && last.actorId == request.auth.uid
+        && last.atMillis >= now - 300000 && last.quantity is int && last.quantity > 0
+        && next.history == h.concat([e]) && e.kind == 'UNDO'
+        && e.keys().hasOnly(['kind','actorId','actorName','atMillis','operationId','quantity'])
+        && e.actorId == last.actorId && e.actorName == last.actorName && e.quantity == last.quantity
+        && e.operationId.matches('[a-f0-9-]{36}') && e.atMillis is int
+        && e.atMillis >= now - 300000 && e.atMillis <= now + 300000
+        && next.quantity == old.quantity + last.quantity && next.state == 'active';
+    }
+    function admin(g) {
+      return signedIn() && request.auth.uid == get(/databases/$(database)/documents/groups/$(g)).data.adminId;
+    }
+    function validInvite(d) {
+      return d.invite.matches('[a-f0-9]{32}') && d.until is int
+        && d.until > request.time.toMillis() && d.until <= request.time.toMillis() + 2678400000;
+    }
+    match /groups/{groupId} {
+      function join() {
+        let d = resource.data;
+        let uid = request.auth.uid;
+        return !(uid in d.members) && request.resource.data.members == d.members.concat([uid])
+          && (!('invite' in d) || (d.until > request.time.toMillis()
+            && getAfter(/databases/$(database)/documents/groups/$(groupId)/proofs/$(uid)).data.token == d.invite));
+      }
+      function manage() {
+        let keys = request.resource.data.diff(resource.data).affectedKeys();
+        let uid = request.auth.uid;
+        let old = resource.data;
+        let next = request.resource.data;
+        let leader = uid == old.adminId;
+        return next.members is list && next.members.size() <= 100 && next.adminId in next.members
+          && ((keys.hasOnly(['members']) && (join() ||
+            (uid != old.adminId && next.members == old.members.removeAll([uid]))))
+          || (leader && keys.hasOnly(['adminId']) && next.adminId in old.members)
+          || (leader && keys.hasOnly(['invite','until','members']) && validInvite(next)
+            && next.invite != old.get('invite', '') && next.members.toSet().hasOnly(old.members)
+            && next.members.size() == next.members.toSet().size()));
+      }
+      allow get, list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && groupId.matches('[a-f0-9]{32}')
+        && request.resource.data.keys().hasOnly(['name','adminId','members','invite','until'])
+        && (request.resource.data.keys().hasOnly(['name','adminId','members']) || validInvite(request.resource.data))
+        && textWithin(request.resource.data.name, 60)
+        && request.resource.data.adminId == request.auth.uid
+        && request.resource.data.members == [request.auth.uid];
+      allow update: if signedIn() && manage();
+      match /proofs/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['token'])
+          && request.resource.data.token == get(/databases/$(database)/documents/groups/$(groupId)).data.invite
+          && uid in getAfter(/databases/$(database)/documents/groups/$(groupId)).data.members;
+      }
+      match /board/{id} {
+        function valid() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['kind','text','value','author','at'])
+            && d.author == request.auth.uid && d.at is int
+            && d.at >= request.time.toMillis()-300000 && d.at <= request.time.toMillis()+300000
+            && textWithin(d.text, 160) && d.value is string && d.value.size() <= 160
+            && ((d.kind == 'profile' && id == 'profile_' + request.auth.uid)
+              || (d.kind == 'zone' && id.matches('zone_.*') && admin(groupId))
+              || (d.kind == 'cover' && id == 'cover' && admin(groupId))
+              || (d.kind == 'schedule' && id == 'schedule' && admin(groupId))
+              || (d.kind == 'notice' && id.matches('notice_.*') && admin(groupId))
+              || (d.kind == 'ask' && id.matches('ask_.*'))
+              || (d.kind == 'plan' && id.matches('plan_.*') &&
+                get(/databases/$(database)/documents/groups/$(groupId)/foods/$(d.text)).data.ownerId == request.auth.uid)
+              || (d.kind == 'buy' && id.matches('buy_.*') && d.value in ['open','claimed','done']));
+        }
+        allow read: if member(groupId);
+        allow create: if member(groupId) && valid() && (request.resource.data.kind != 'buy' || request.resource.data.value == 'open');
+        allow update: if member(groupId) && valid() && request.resource.data.kind == resource.data.kind &&
+          ((resource.data.kind in ['profile','plan','ask'] && resource.data.author == request.auth.uid)
+           || (resource.data.kind in ['cover','zone','schedule','notice'] && admin(groupId))
+           || (resource.data.kind == 'buy' && request.resource.data.text == resource.data.text &&
+             ((resource.data.value == 'open' && request.resource.data.value == 'claimed')
+              || (resource.data.value == 'claimed' && (resource.data.author == request.auth.uid || admin(groupId))
+                && request.resource.data.value in ['open','done']))));
+        allow delete: if member(groupId) && (admin(groupId) ||
+          (resource.data.author == request.auth.uid && resource.data.kind in ['ask','profile','buy','plan']));
+      }
+      match /foods/{foodId} {
+        allow read: if member(groupId);
+        allow create: if member(groupId) && validFood(request.resource.data)
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.get('state', 'active') == 'active'
+          && !request.resource.data.get('trashed', false) && request.resource.data.get('history', []) == [];
+        allow update: if member(groupId) && validFood(request.resource.data)
+          && request.resource.data.ownerId == resource.data.ownerId
+          && (editMetadata()
+            || ((ownsFood() || expiredAdmin(groupId)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trashed']))
+            || (request.resource.data.get('history', []).size() > 0 &&
+              (request.resource.data.history[request.resource.data.history.size()-1].kind == 'UNDO' ? undo() : stockAction(groupId))));
+        allow delete: if member(groupId) && (ownsFood() || expiredAdmin(groupId));
+      }
+    }
+  }
+}
