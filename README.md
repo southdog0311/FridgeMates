@@ -2,13 +2,18 @@
 
 給宿舍、家庭和辦公室的 Android 食物管理 App。把冰箱、食物櫃和零食架放進同一份清單，標記持有人、位置與到期日。每筆食物可設定為個人專用、自由取用、取用前詢問或公費採購。
 
+## 4.5.1 文件
+
+- 使用說明書 [PDF](docs/FridgeMates-4.5.1-USER.pdf) · [Markdown](docs/USER_GUIDE.md)
+- 技術實作說明 [PDF](docs/FridgeMates-4.5.1-TECHNICAL.pdf) · [Markdown](docs/TECHNICAL_GUIDE.md)
+
 ## 先試玩
 
 登入頁下方點「先體驗看看」，或從「我的 → 首頁、提醒與外觀 → 關於 FridgeMates → 體驗空間」進入。三樓茶水間已放入模擬成員、食物、採購、清櫃回覆和取用紀錄。可切換角色、試用桌面小工具，並從側邊選單重設。
 
 - [完整體驗指南](docs/DEMO.md)
 - [商品條碼測試卡](docs/barcode-test.png)
-- [完整版本日誌 1.0–3.0.4](CHANGELOG.md)
+- [完整版本日誌](CHANGELOG.md)
 
 ![桌面食物櫃小工具](docs/widget.png)
 
