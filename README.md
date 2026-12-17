@@ -1,79 +1,54 @@
-# FridgeMates
+# FridgeMates · 一櫃子的日常
 
-以 Kotlin、Jetpack Compose、Room 與 Firebase 建立的 Android 共用食物管理 App。
+[![下載 Android 測試版](https://img.shields.io/badge/下載_APK-v4.6.0-14604D?style=for-the-badge&logo=android&logoColor=white)](https://github.com/southdog0311/FridgeMates/releases/download/v4.6.0/FridgeMates-4.6.0.apk)
+![Android 8.0 以上](https://img.shields.io/badge/Android-8.0%2B-365C50?style=for-the-badge)
+[![版本日誌](https://img.shields.io/badge/版本日誌-Changelog-B85615?style=for-the-badge)](CHANGELOG.md)
 
-## 專案導覽與使用方式
+冰箱裡的鮮奶是誰的？能拿一瓶嗎？下次誰來買？FridgeMates 讓家人、室友和同事在同一份清單裡管理冰箱、食物櫃與零食架，分清楚每筆食物的位置、期限和取用方式。
 
-App 面向宿舍、家庭與辦公室，管理食物位置、持有人、到期日及取用規則，並提供共用空間、採購、提醒、桌面小工具與展示模式。
+**[下載 v4.6.0 測試版 APK](https://github.com/southdog0311/FridgeMates/releases/download/v4.6.0/FridgeMates-4.6.0.apk)**　·　[最新發行與校驗碼](https://github.com/southdog0311/FridgeMates/releases/latest)　·　[體驗指南](docs/DEMO.md)　·　[開發與測試](tests/README.md)
 
-建置條件由 `app/build.gradle.kts` 核對，使用 JDK 17、Android SDK 35，最低 Android API 26。現有 README 已提供建置、Firebase、測試與資料授權細節，完整內容保留於下方。
+## 同一份庫存，兩種看法
 
-`ARCHITECTURE.md` 說明架構，`docs/DEMO.md` 提供體驗流程，`CHANGELOG.md` 記錄版本變動。此輪針對文件與設定做靜態核對，裝置功能與雲端同步仍需執行既有測試驗證。
+| 完整模式 | 精簡模式 | 隨時切換 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/4.6-full.png" width="245" alt="完整首頁的庫存摘要、常用操作和月報"> | <img src="docs/screenshots/4.6-simple.png" width="245" alt="精簡首頁直接列出品名、位置、份數與效期"> | <img src="docs/screenshots/4.6-switch.png" width="245" alt="側邊選單頂端的精簡模式開關"> |
+| 看整體庫存、採購與清櫃 | 點選食物再展開操作 | 左上角 ☰ → 精簡模式 |
 
-## 4.6.0 精簡模式
+精簡模式會收起首頁區塊與表單的次要選項。關閉後會恢復原本的首頁排列。選擇保存在本機，不影響夥伴。截圖使用「三樓茶水間」體驗資料。
 
-從左上角 ☰ 或「我的 → 首頁、提醒與外觀」切換精簡模式。點選食物即可展開操作，關閉後恢復原有首頁配置。
+## 先試一次共同管理
 
-給宿舍、家庭和辦公室的 Android 食物管理 App。把冰箱、食物櫃和零食架放進同一份清單，標記持有人、位置與到期日。每筆食物可設定為個人專用、自由取用、取用前詢問或公費採購。
+1. **免登入體驗**　在登入頁按「先體驗看看」。以小安的身分找到阿晨的酸種吐司，送出取用詢問。
+2. **換個人處理**　按 ☰ →「切換體驗成員」選阿晨，在通知中心同意申請。系統會扣一份，申請者無須再次取用。
+3. **建立自己的空間**　離開體驗空間後登入，建立空間並邀請夥伴掃描 QR Code。只想自己記錄時，可用本機訪客模式。
 
-## 4.5.1 文件
+> 共用空間的成員能看到彼此的食物。「個人專用」限制取用權限，品名與照片仍會顯示。訪客清單和體驗資料都留在本機。
 
-- 使用說明書 [PDF](docs/FridgeMates-4.5.1-USER.pdf) · [Markdown](docs/USER_GUIDE.md)
-- 技術實作說明 [PDF](docs/FridgeMates-4.5.1-TECHNICAL.pdf) · [Markdown](docs/TECHNICAL_GUIDE.md)
+## 日常功能
 
-## 先試玩
+| 想做的事 | 可以使用的功能 |
+| --- | --- |
+| 記下剛買的食物 | 條碼掃描、批次新增、照片、64 款食物圖示、常用品名與位置 |
+| 決定誰可以拿 | 個人專用、自由取用、取用前詢問、公費採購、整筆預留 |
+| 協調採購與清櫃 | 採購認領、補貨入庫、每週清櫃、持有人回覆、操作復原與回收桶 |
+| 安排先用哪些食材 | 到期篩選、離線智慧菜單、通知中心、桌面小工具、每月用量報告 |
+| 調整使用習慣 | 四款場景、深色模式、首頁區塊排序、勿擾時段 |
 
-登入頁下方點「先體驗看看」，或從「我的 → 首頁、提醒與外觀 → 關於 FridgeMates → 體驗空間」進入。三樓茶水間已放入模擬成員、食物、採購、清櫃回覆和取用紀錄。可切換角色、試用桌面小工具，並從側邊選單重設。
+背景更新受手機省電策略與網路影響。小工具彙整本人在不同空間的食物，首頁顯示當前空間，兩者筆數可能不同。
 
-- [完整體驗指南](docs/DEMO.md)
-- [商品條碼測試卡](docs/barcode-test.png)
-- [完整版本日誌](CHANGELOG.md)
+## 文件與原始碼
 
-![桌面食物櫃小工具](docs/widget.png)
+| 入口 | 內容 |
+| --- | --- |
+| [使用說明書](docs/USER_GUIDE.md) · [PDF](docs/FridgeMates-4.5.1-USER.pdf) | 4.5.1 操作流程，4.6.0 新增的精簡模式見本頁上方 |
+| [架構與資料流](ARCHITECTURE.md) | 4.6.0 模組關係、資料交易、同步與背景排程 |
+| [技術實作說明](docs/TECHNICAL_GUIDE.md) · [PDF](docs/FridgeMates-4.5.1-TECHNICAL.pdf) | 4.5.1 技術基準與實作細節 |
+| [開發與測試指南](tests/README.md) | Android Studio 建置、Firebase 設定、規則測試、裝置驗證 |
+| [版本日誌](CHANGELOG.md) · [所有標籤](https://github.com/southdog0311/FridgeMates/tags) | 歷代更新、各版原始碼 |
 
-## 功能
+## 商品資料與授權
 
-- **空間**：共用清單、分區與層架、成員管理及限時邀請碼。
-- **食物**：到期篩選、批次新增、照片與條碼、取用紀錄、復原及回收桶。
-- **協作**：採購認領、清櫃日、提醒、個人名片與每月報告。
-- **個人化**：四款場景、深色模式與桌面小工具。
+條碼先查詢本機記住的品名，再查內建的 8,845 筆台灣商品索引，最後連線查詢 Open Food Facts。未收錄的品名可自行補登。離線智慧菜單使用本機規則，不需要 Gemini 金鑰。
 
-## 本機建置
-
-需要 Android Studio、JDK 17、Android SDK 35。App 支援 Android 8.0 以上。
-
-```powershell
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-```
-
-APK 位於 `app/build/outputs/apk/debug/app-debug.apk`。沒有 Firebase 設定檔時可使用本機清單和體驗空間。
-
-### 啟用雲端共用
-
-1. 在自己的 Firebase 專案新增套件 `tw.fridgemates.app`，啟用 Email/Password Authentication 與 Cloud Firestore。
-2. 把 Firebase 提供的 `google-services.json` 放到 `app/`。若啟用 Google 登入，也需為自己的簽章設定 SHA-1 與 OAuth 用戶端。
-3. 驗證規則後部署 `firestore.rules` 到自己的 Firebase 專案，再建置 APK。
-
-Firebase 設定檔和本機資料不納入 Git。App 的訪客資料和體驗資料分開存於 Room／本機偏好設定。正式共用空間會透過 Firestore 同步。
-
-## 測試
-
-先安裝 `tests/firestore/package.json` 的開發相依套件，再啟動 Android 模擬器並執行：
-
-```powershell
-.\tests\android\Run-DeviceQa.ps1 -Serial emulator-5554
-```
-
-裝置測試以本機 Firebase Auth 和 Firestore 驗證雙帳號共用、權限與復原，也驗證資料庫遷移和照片編碼。Firestore 規則測試可在 `tests/firestore` 執行 `npm test`。
-
-## 商品資料
-
-辨識順序為本機已存品名、台灣離線索引、全球線上查詢。離線索引由 Open Food Facts 所提供的開放資料產出，當前版本包含 8,845 筆有效條碼和品名。全球線上查詢需要網路，涵蓋程度取決於公用資料庫。未收錄的商品可輸入品名並儲存，下次在同一裝置使用同一帳號掃描時可讀取。
-
-資料庫來源、授權與可重建步驟請見 [資料索引說明](app/src/main/assets/catalog/LICENSE.txt) 和 [索引建置程式](tools/build_barcode_catalog.py)。資料庫依 ODbL 1.0、個別內容依 DbCL 1.0 提供。離線智慧菜單可選食材並產生料理步驟與另備清單。這項功能與裝置端辨識都不用付費 Gemini 服務。
-
-## 文件依據
-
-本文件依公開主分支的目錄、既有文件與可讀取原始碼整理。上述指令與操作流程尚待實際環境驗證。
-
-[GitHub 專案](https://github.com/southdog0311/FridgeMates)
+商品資料來自 Open Food Facts 貢獻者。資料庫採用 ODbL 1.0，個別內容採用 DbCL 1.0。詳見[資料來源與授權](app/src/main/assets/catalog/LICENSE.txt)、[索引建置程式](tools/build_barcode_catalog.py)及[條碼測試卡](docs/barcode-test.png)。
