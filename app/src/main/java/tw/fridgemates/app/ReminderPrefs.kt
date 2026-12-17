@@ -69,6 +69,16 @@ internal fun ReminderSettings() {
         }
         Text("Android 會依省電與網路狀況調整通知時間。",style=MaterialTheme.typography.bodySmall,color=Muted)
         TextButton(onClick = { requestWidgetUpdate(context) }) { Text("立即更新到期狀態") }
+        var showNames by remember { mutableStateOf(widgetPrefs(context).getBoolean("showNames", false)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("大型桌面小工具顯示即期品名", Modifier.weight(1f))
+            Switch(showNames, {
+                showNames = it
+                widgetPrefs(context).edit().putBoolean("showNames", it).remove("lines").remove("demo_lines").apply()
+                PantryWidget.refresh(context)
+                requestWidgetUpdate(context)
+            })
+        }
         ScenePicker()
         AppearanceToggle()
     }

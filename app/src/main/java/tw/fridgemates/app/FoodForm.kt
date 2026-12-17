@@ -73,9 +73,10 @@ internal fun FoodForm(
                         if (recent.isNotEmpty()) {
                             Text("最近新增", style = MaterialTheme.typography.labelMedium, color = Muted)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                recent.sortedByDescending { it.createdAt }.distinctBy { it.name }.take(6).forEach { candidate ->
+                                recent.filterNot { it.trashed }.sortedByDescending { it.createdAt }.distinctBy { it.name }.take(6).forEach { candidate ->
                                     SuggestionChip(onClick = {
                                         if (!locked) {
+                                            scannedCode = null
                                             vm.name = candidate.name
                                             vm.location = candidate.location
                                             if (vm.ownerName.isBlank()) vm.ownerName = candidate.ownerName

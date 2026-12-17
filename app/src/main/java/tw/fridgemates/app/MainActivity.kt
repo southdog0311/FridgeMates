@@ -119,7 +119,7 @@ private fun CloudSession(database: FoodDatabase, firestore: FirebaseFirestore, a
         scope.launch {
             try { CredentialManager.create(context).clearCredentialState(androidx.credentials.ClearCredentialStateRequest()) }
             catch (_: androidx.credentials.exceptions.ClearCredentialException) { }
-            finally { vm.signOut(); widgetPrefs(context).edit().remove("count").remove("expired").remove("owner").apply(); PantryWidget.refresh(context) }
+            finally { vm.signOut(); widgetPrefs(context).edit().remove("count").remove("expired").remove("lines").remove("updated").remove("owner").apply(); PantryWidget.refresh(context) }
         }
     }
     val account = vm.account

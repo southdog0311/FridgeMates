@@ -32,6 +32,8 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 demoDay + prefs.getInt("days", 3)), demo = true)
         }
         val uid = app.auth?.currentUser?.uid
+        val upcoming = mutableListOf<Pair<Long, String>>()
+        var lines = emptyList<String>()
         var due = 0
         var expired = 0
         var clean = 0
@@ -43,6 +45,7 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (remote == null || uid == null) {
                 val foods = FoodDatabase.get(applicationContext).foods().observe("local").first()
                 val snapshot = WidgetSnapshot.fromFoods(foods, today.toEpochDay(), horizon)
+                lines = snapshot.lines
                 due = snapshot.soon
                 expired = snapshot.expired
             } else {
@@ -60,7 +63,10 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     for (food in group.reference.collection("foods").whereEqualTo("ownerId", uid).get(Source.SERVER).await()) {
                         if (food.getBoolean("trashed") == true || (food.getString("state") ?: "active") != "active") continue
                         val day = food.getLong("expiryDay") ?: continue
-                        if (day in today.toEpochDay()..horizon) due++
+                        if (day in today.toEpochDay()..horizon) {
+                            due++
+                            upcoming.add(day to food.getString("name").orEmpty())
+                        }
                         if (day < today.toEpochDay()) expired++
                         val foodMentions = noticeRows[food.id].orEmpty()
                         mentions += foodMentions.size
@@ -77,7 +83,8 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (app.auth?.currentUser?.uid != uid) return Result.success()
-        storeWidgetSnapshot(applicationContext, WidgetSnapshot(due, expired), owner = uid)
+        storeWidgetSnapshot(applicationContext, WidgetSnapshot(due, expired,
+            if (uid == null) lines else widgetLines(upcoming, today.toEpochDay(), horizon)), owner = uid)
         if (!notificationsEnabled) return Result.success()
         val start = prefs.getInt("from", 22)
         val end = prefs.getInt("until", 8)

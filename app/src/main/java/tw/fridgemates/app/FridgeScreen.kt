@@ -202,6 +202,19 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                         }
                     }
                 }
+                if (!vm.historyTab && !vm.hasFilters) {
+                    val shortcuts = frequentFoods(all, board.uid)
+                    if (shortcuts.isNotEmpty()) item {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("再添一份", style = MaterialTheme.typography.labelMedium, color = Muted)
+                            shortcuts.forEach { previous ->
+                                SuggestionChip(onClick = { vm.duplicate(previous) }, enabled = !vm.busy,
+                                    label = { Text(previous.name.take(16)) }, icon = { Glyph(R.drawable.ic_plus, size = 16) })
+                            }
+                        }
+                    }
+                }
                 if (!vm.historyTab && demoActions != null) item {
                     TextButton(onClick = { chooseMember = true }) {
                         Glyph(R.drawable.ic_group, size = 18); Spacer(Modifier.width(6.dp)); Text("切換展示成員")
@@ -341,10 +354,22 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                                     Text((if (food.expiryDay == NO_DATE) "" else LocalDate.ofEpochDay(food.expiryDay).toString() + " 到期  ·  ") + "剩餘 ${food.quantity} 份",
                                         style = MaterialTheme.typography.bodyMedium)
                                 }
+                                if (owns && food.tag == "ASK") {
+                                    val requests = pendingRequests(food, board.rows)
+                                    if (requests.isNotEmpty()) {
+                                        Text(requests.joinToString("、") { board.name(it.author) } + " 想取用",
+                                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                        TextButton(enabled = !vm.busy, onClick = { vm.edit(food) }) { Text("調整全體取用方式") }
+                                    }
+                                }
                                 if (owns || food.shared || food.tag == "ASK" || canManage || food.events().isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    if (!owns && food.tag == "ASK") TextButton(onClick = {
-                                        vm.manage("送出詢問") { board.put("ask", food.id, "請問可以取用嗎？", "ask_" + food.id + "_" + board.uid) }
-                                    }) { Text("詢問持有人") }
+                                    if (!owns && food.tag == "ASK") {
+                                        val sent = pendingRequests(food, board.rows).firstOrNull { it.author == board.uid }
+                                        TextButton(enabled = !vm.busy, onClick = {
+                                            if (sent != null) vm.manage("撤回詢問") { board.remove(sent) }
+                                            else vm.manage("送出詢問") { board.put("ask", food.id, "請問可以取用嗎？", "ask_" + food.id + "_" + board.uid) }
+                                        }) { Text(if (sent == null) "詢問持有人" else "已詢問 · 撤回") }
+                                    }
                                     if (owns || food.shared) FilledTonalButton(shape = MaterialTheme.shapes.small,
                                         enabled = !vm.busy, onClick = { vm.requestAction(food, "TAKE") }) { Glyph(R.drawable.ic_bowl, size = 18); Spacer(Modifier.width(6.dp)); Text("取用一份") }
                                     Spacer(Modifier.weight(1f))

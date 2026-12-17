@@ -24,6 +24,7 @@ fun GroupsScreen(account: Account, repository: GroupRepository,
         }
     }
     val group = vm.groups.firstOrNull { it.id == vm.selected }
+    WatchOtherSpaces(account.uid, vm.groups.map { it.id }.filter { it != group?.id }.toSet())
     if (group != null) {
         if (qrVisible) GroupQrDialog(group.code, group.name, { qrVisible = false })
         key(group.id) {

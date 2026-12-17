@@ -26,6 +26,10 @@ class PantryWidget : AppWidgetProvider() {
         refresh(context)
         requestWidgetUpdate(context)
     }
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        refresh(context)
+    }
+
     companion object {
         fun isInstalled(context: Context): Boolean = AppWidgetManager.getInstance(context)
             .getAppWidgetIds(ComponentName(context, PantryWidget::class.java)).isNotEmpty()
@@ -52,7 +56,19 @@ class PantryWidget : AppWidgetProvider() {
             val refreshIntent = Intent(context, PantryWidget::class.java).setAction(WIDGET_REFRESH_ACTION)
             views.setOnClickPendingIntent(R.id.widget_refresh, PendingIntent.getBroadcast(context, 11,
                 refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, PantryWidget::class.java), views)
+            val manager = AppWidgetManager.getInstance(context)
+            val updated = prefs.getLong(prefix + "updated", 0)
+            if (accessible && updated > 0) views.setTextViewText(R.id.widget_footer,
+                android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(updated)) + " 更新")
+            val lines = if (accessible && prefs.getBoolean("showNames", false))
+                prefs.getString(prefix + "lines", "").orEmpty().lines() else emptyList()
+            for (id in manager.getAppWidgetIds(ComponentName(context, PantryWidget::class.java))) {
+                val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+                val visible = lines.take(((height - 165) / 24).coerceIn(0, 3)).joinToString("\n")
+                views.setTextViewText(R.id.widget_list, visible)
+                views.setViewVisibility(R.id.widget_list, if (visible.isBlank()) android.view.View.GONE else android.view.View.VISIBLE)
+                manager.updateAppWidget(id, views)
+            }
         }
     }
 }
