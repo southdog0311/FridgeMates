@@ -18,7 +18,8 @@ internal fun reminderPrefs(context: Context) = context.getSharedPreferences("rem
 
 internal fun scheduleReminders(context: Context) {
     WorkManager.getInstance(context).enqueueUniquePeriodicWork("expiry", ExistingPeriodicWorkPolicy.UPDATE,
-        PeriodicWorkRequestBuilder<ExpiryWorker>(1, TimeUnit.HOURS).build())
+        PeriodicWorkRequestBuilder<ExpiryWorker>(15, TimeUnit.MINUTES).build())
+    armReminder(context)
 }
 
 @Composable
@@ -41,6 +42,10 @@ internal fun ReminderSettings() {
     var from by remember { mutableIntStateOf(prefs.getInt("from", 22)) }
     var until by remember { mutableIntStateOf(prefs.getInt("until", 8)) }
     var enabled by remember { mutableStateOf(prefs.getBoolean("enabled", true)) }
+    LaunchedEffect(enabled, hour, quiet, from, until) {
+        armReminder(context)
+        requestWidgetUpdate(context)
+    }
     Pane {
         Text("我的到期與清櫃提醒", style = MaterialTheme.typography.titleMedium)
         Row(verticalAlignment=Alignment.CenterVertically) {
@@ -68,4 +73,3 @@ internal fun ReminderSettings() {
         AppearanceToggle()
     }
 }
-

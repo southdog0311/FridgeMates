@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDateTime
@@ -19,6 +20,7 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val prefs = reminderPrefs(applicationContext)
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
         val notificationsEnabled = prefs.getBoolean("enabled", true) && manager.areNotificationsEnabled()
+        if (!notificationsEnabled) listOf(7, 8, 9).forEach { manager.cancel(it) }
         if (!notificationsEnabled && !PantryWidget.isInstalled(applicationContext)) return Result.success()
         val now = LocalDateTime.now()
         val today = now.toLocalDate()
@@ -73,25 +75,32 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         } catch (_: com.google.firebase.firestore.FirebaseFirestoreException) {
             return Result.retry()
         }
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        if (app.auth?.currentUser?.uid != uid) return Result.success()
         storeWidgetSnapshot(applicationContext, WidgetSnapshot(due, expired), owner = uid)
         if (!notificationsEnabled) return Result.success()
         val start = prefs.getInt("from", 22)
         val end = prefs.getInt("until", 8)
         val quiet = isQuietHour(now.hour, start, end)
-        if (prefs.getBoolean("quiet", false) && quiet) return Result.success()
+        val muted = prefs.getBoolean("quiet", false) && quiet
         manager.createNotificationChannel(NotificationChannel("expiry", "到期與清櫃提醒", NotificationManager.IMPORTANCE_DEFAULT))
         val intent = PendingIntent.getActivity(applicationContext, 0, Intent(applicationContext, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun show(id: Int, count: Int, title: String, summary: String, onceDaily: Boolean = true) {
             val key = "last-" + (uid ?: "local") + "-" + id
             if (count == 0) { manager.cancel(id); return }
-            if (onceDaily && prefs.getString(key, null) == today.toString()) return
+            val sent = onceDaily && prefs.getString(key, null) == today.toString()
+            val visible = manager.activeNotifications.any { it.id == id }
+            if ((sent || muted) && !visible) return
+            if (muted && !onceDaily) return
+            if (sent && prefs.getInt("$key-count", -1) == count) return
             manager.notify(id, Notification.Builder(applicationContext, "expiry").setSmallIcon(R.drawable.ic_fridge)
-                .setContentTitle(title).setContentText(summary).setContentIntent(intent).setAutoCancel(true).build())
-            if (onceDaily) prefs.edit().putString(key, today.toString()).apply()
+                .setOnlyAlertOnce(onceDaily && (sent || muted)).setContentTitle(title).setContentText(summary).setContentIntent(intent).setAutoCancel(true).build())
+            if (onceDaily && !muted) prefs.edit().putString(key, today.toString()).putInt("$key-count", count).apply()
         }
         if (now.hour >= prefs.getInt("hour", 9)) show(7, due, "食物即將到期", "有 " + due + " 筆食物需要留意。")
-        if (mentions > 0) {
+        else manager.cancel(7)
+        if (mentions > 0 && !muted) {
             show(9, mentions, "共用空間有新訊息", "請到「動態」查看清櫃提醒或取用詢問。", onceDaily = false)
             prefs.edit().putLong(mentionKey, latestMention).apply()
         }
