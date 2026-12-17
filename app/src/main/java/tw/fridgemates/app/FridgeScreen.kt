@@ -58,6 +58,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
             requestWidgetUpdate(context)
         }
     }
+    var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var chooseMember by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf(widgetPreview(context)) }
     val title = if (demoActions != null) demoActions.group.name else group?.name ?: if (exitGuest != null) "訪客清單" else "我的食物"
@@ -168,8 +169,16 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                 if (group != null && page == Page.HOME) {
                     IconButton(onClick = ::invite) { Glyph(R.drawable.ic_invite, "邀請夥伴", Forest, 24) }
                 }
-                if (page == Page.HOME) IconButton(onClick = { go(Page.SHOP) }) {
-                    Glyph(R.drawable.ic_bag, "採購清單", Forest)
+                if (demoActions != null && page == Page.HOME) IconButton(onClick = { chooseMember = true }) {
+                    Glyph(R.drawable.ic_group, "切換展示成員", Forest)
+                }
+                if (page == Page.HOME) IconButton(onClick = {
+                    searchOpen = !searchOpen
+                    if (!searchOpen) vm.resetFilters()
+                    scope.launch { list.animateScrollToItem(0) }
+                }) {
+                    Glyph(if (searchOpen) R.drawable.ic_close else R.drawable.ic_search,
+                        if (searchOpen) "關閉搜尋並重設" else "搜尋與篩選", Forest)
                 }
             }
             LaunchedEffect(page) { list.scrollToItem(0) }
@@ -202,41 +211,15 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                         }
                     }
                 }
-                if (!vm.historyTab && !vm.hasFilters) {
-                    val shortcuts = frequentFoods(all, board.uid)
-                    if (shortcuts.isNotEmpty()) item {
-                        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("再添一份", style = MaterialTheme.typography.labelMedium, color = Muted)
-                            shortcuts.forEach { previous ->
-                                SuggestionChip(onClick = { vm.duplicate(previous) }, enabled = !vm.busy,
-                                    label = { Text(previous.name.take(16)) }, icon = { Glyph(R.drawable.ic_plus, size = 16) })
-                            }
-                        }
-                    }
-                }
-                if (!vm.historyTab && demoActions != null) item {
-                    TextButton(onClick = { chooseMember = true }) {
-                        Glyph(R.drawable.ic_group, size = 18); Spacer(Modifier.width(6.dp)); Text("切換展示成員")
-                    }
-                    AssistChip(onClick = { preview = !preview; setWidgetPreview(context, preview) },
-                        label = { Text(if (preview) "小工具顯示中 · 點此關閉" else "在小工具預覽") },
-                        leadingIcon = { Glyph(R.drawable.ic_scene, size = 18) })
-                }
                 if (!vm.historyTab) item {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(Page.SHOP, Page.CLEAN, Page.COOK).forEach { target ->
-                            AssistChip(onClick = { go(target) }, label = { Text(target.label) },
-                                leadingIcon = { Glyph(target.icon, size = 17) })
-                        }
-                    }
+                    PantryActions(remember(vm.foods, board.uid) { frequentFoods(all, board.uid) },
+                        { if (!vm.busy) vm.duplicate(it) }, ::go)
                 }
                 if (cloud && (vm.historyTab || vm.retryAvailable)) item {
                     if (vm.historyTab) Text(vm.syncStatus, color = Muted)
                     if (vm.retryAvailable) TextButton(onClick = { vm.retrySync() }) { Text("重新同步") }
                 }
-                if (vm.historyTab || active.isNotEmpty() || vm.hasFilters) item {
+                if (vm.historyTab || searchOpen || vm.hasFilters) item {
                     OutlinedTextField(
                         vm.query, { vm.query = it }, Modifier.fillMaxWidth(),
                         leadingIcon = { Glyph(R.drawable.ic_search) },
@@ -280,7 +263,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                         else FridgeEmptyState("還沒有紀錄", "取用或處理食物後，就能在這裡查看紀錄。")
                     }
                     items(historyFoods, key = { "history-${it.id}" }) { food ->
-                        OutlinedCard(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        Card(Modifier.fillMaxWidth().animateItem(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = MaterialTheme.shapes.large) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(food.name, style = MaterialTheme.typography.titleMedium)
@@ -296,7 +279,13 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                 } else {
                     if (shown.isNotEmpty()) item {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("食物清單  ·  ${shown.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Text("櫃中食物", style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.width(8.dp))
+                            Surface(shape = MaterialTheme.shapes.large, color = Sage) {
+                                Text("${shown.size} 項", Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                    color = Forest, style = MaterialTheme.typography.labelMedium)
+                            }
+                            Spacer(Modifier.weight(1f))
                             Text("依到期日排序", color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -407,7 +396,8 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, windowInsets = WindowInsets(0,0,0,0)) {
                 listOf(Page.HOME, Page.SHELVES, null, Page.FEED, Page.ME).forEach { target ->
                     if (target == null) FloatingActionButton(onClick = { if (!vm.busy) vm.newFood() },
-                        containerColor = Forest, contentColor = Cream, modifier = Modifier.size(48.dp)) {
+                        containerColor = Forest, contentColor = Cream, shape = androidx.compose.foundation.shape.CircleShape,
+                        modifier = Modifier.size(54.dp)) {
                         Glyph(R.drawable.ic_plus, "新增食物")
                     } else NavigationBarItem(selected = page == target, onClick = { go(target) },
                         icon = { Glyph(target.icon) }, label = { Text(target.label) })

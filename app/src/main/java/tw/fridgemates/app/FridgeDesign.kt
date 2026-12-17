@@ -34,7 +34,19 @@ internal val Muted: Color @Composable get() = if (LocalNight.current) Color(0xFF
 
 @Composable
 internal fun FridgeMatesTheme(content: @Composable () -> Unit) {
-    SceneProvider { SceneTheme(content) }
+    SceneProvider {
+        val view = androidx.compose.ui.platform.LocalView.current
+        val night = LocalNight.current
+        val activity = androidx.activity.compose.LocalActivity.current
+        androidx.compose.runtime.SideEffect {
+            activity?.window?.let { window ->
+                val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !night
+                controller.isAppearanceLightNavigationBars = !night
+            }
+        }
+        SceneTheme(content)
+    }
 }
 
 @Composable
@@ -42,6 +54,10 @@ private fun SceneTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (LocalNight.current) darkColorScheme(
             primary = Forest, onPrimary = Color(0xFF10291E), secondaryContainer = Sage,
+            primaryContainer = Sage, onPrimaryContainer = Forest, secondary = Forest,
+            surfaceVariant = Color(0xFF263A31), onSurfaceVariant = Muted,
+            surfaceContainer = Color(0xFF1E3028), surfaceContainerHigh = Color(0xFF283E34),
+            surfaceContainerHighest = Color(0xFF314C40), surfaceContainerLow = Color(0xFF17271F),
             onSecondaryContainer = Forest, background = Cream, surface = Color(0xFF1C2923),
             onBackground = Color(0xFFF1F6EF), onSurface = Color(0xFFF1F6EF),
             outlineVariant = Color(0xFF40524A), tertiary = Color(0xFFFFCC8A), tertiaryContainer = Color(0xFF533A23)
@@ -76,7 +92,7 @@ private fun SceneTheme(content: @Composable () -> Unit) {
         ),
         shapes = Shapes(
             extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(16.dp),
-            large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(24.dp),
+            large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp),
         ),
         content = content,
     )
@@ -113,7 +129,9 @@ internal fun SummaryMetric(
     Column(modifier.clip(MaterialTheme.shapes.small).background(background.value)
         .selectable(selected, role = Role.Tab, onClick = onSelect).padding(vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(value.toString(), fontFamily = BrandFace, fontSize = 30.sp, lineHeight = 34.sp, color = tint)
+        androidx.compose.animation.AnimatedContent(value, label = "inventory count") { count ->
+            Text(count.toString(), fontFamily = BrandFace, fontSize = 30.sp, lineHeight = 34.sp, color = tint)
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Glyph(icon, tint = tint, size = 16)
             Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White)
