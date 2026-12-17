@@ -52,7 +52,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
             widgetDay, widgetHorizon)
     }
     val boardChange = if (cloud) board.rows.filter { it.kind in listOf("ask", "notice", "schedule") }.maxOfOrNull { it.at } else null
-    LaunchedEffect(widgetCounts, boardChange, cloud, demoActions != null, store.groupId) {
+    LaunchedEffect(widgetCounts, vm.foods, boardChange, cloud, demoActions != null, store.groupId) {
         if (widgetCounts != null && demoActions == null) {
             if (!cloud && PantryWidget.isInstalled(context)) storeWidgetSnapshot(context, widgetCounts)
             requestWidgetUpdate(context)
@@ -80,6 +80,18 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
         page = target
         vm.historyTab = target == Page.HISTORY
         focus.clearFocus()
+    }
+    val route = (androidx.activity.compose.LocalActivity.current as? MainActivity)?.shortcut
+    LaunchedEffect(route?.value, vm.busy, vm.formId) {
+        if (vm.busy || vm.formId != null || vm.targetId != null) return@LaunchedEffect
+        when (route?.value) {
+            "alerts" -> { go(Page.ALERTS); route.value = null }
+            "add", "scan" -> {
+                go(Page.HOME)
+                vm.newFood()
+                route.value = if (route.value == "scan") "launchScan" else null
+            }
+        }
     }
     fun invite() {
         if (group?.token != null && group.until <= System.currentTimeMillis()) board.problem = "邀請碼已過期"
@@ -165,6 +177,9 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                         Spacer(Modifier.width(5.dp))
                         Wordmark()
                     }
+                }
+                if (page == Page.HOME) IconButton(onClick = { go(Page.ALERTS) }) {
+                    Glyph(R.drawable.ic_alert, "通知中心", Forest)
                 }
                 if (group != null && page == Page.HOME) {
                     IconButton(onClick = ::invite) { Glyph(R.drawable.ic_invite, "邀請夥伴", Forest, 24) }

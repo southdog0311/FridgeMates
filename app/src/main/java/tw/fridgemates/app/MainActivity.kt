@@ -67,16 +67,19 @@ class FridgeMatesApplication : Application() {
 }
 
 class MainActivity : ComponentActivity() {
+    internal val shortcut = mutableStateOf<String?>(null)
     private val demoOpen = mutableStateOf(false)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        shortcut.value = intent.getStringExtra("shortcut")
         demoOpen.value = intent.action == WIDGET_DEMO_ACTION
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         demoOpen.value = savedInstanceState?.getBoolean("demo") ?: (intent.action == WIDGET_DEMO_ACTION)
+        shortcut.value = if (savedInstanceState == null) intent.getStringExtra("shortcut") else savedInstanceState.getString("shortcut")
         enableEdgeToEdge()
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -104,6 +107,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("shortcut", shortcut.value)
         outState.putBoolean("demo", demoOpen.value)
         super.onSaveInstanceState(outState)
     }

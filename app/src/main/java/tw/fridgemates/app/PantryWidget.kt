@@ -53,6 +53,11 @@ class PantryWidget : AppWidgetProvider() {
             if (demo) intent.action = WIDGET_DEMO_ACTION
             views.setOnClickPendingIntent(R.id.widget_main, PendingIntent.getActivity(context, 10,
                 intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            listOf(R.id.widget_add to "add", R.id.widget_scan to "scan", R.id.widget_count to "alerts",
+                R.id.widget_expired to "alerts").forEachIndexed { index, (view, route) ->
+                views.setOnClickPendingIntent(view, PendingIntent.getActivity(context, 30 + index,
+                    Intent(intent).putExtra("shortcut", route), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            }
             val refreshIntent = Intent(context, PantryWidget::class.java).setAction(WIDGET_REFRESH_ACTION)
             views.setOnClickPendingIntent(R.id.widget_refresh, PendingIntent.getBroadcast(context, 11,
                 refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -64,7 +69,11 @@ class PantryWidget : AppWidgetProvider() {
                 prefs.getString(prefix + "lines", "").orEmpty().lines() else emptyList()
             for (id in manager.getAppWidgetIds(ComponentName(context, PantryWidget::class.java))) {
                 val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-                val visible = lines.take(((height - 165) / 24).coerceIn(0, 3)).joinToString("\n")
+                val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                val compact = width < 245
+                views.setViewVisibility(R.id.widget_footer, if (compact) android.view.View.GONE else android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_art, if (compact) android.view.View.GONE else android.view.View.VISIBLE)
+                val visible = lines.take(widgetRows(height)).joinToString("\n")
                 views.setTextViewText(R.id.widget_list, visible)
                 views.setViewVisibility(R.id.widget_list, if (visible.isBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 manager.updateAppWidget(id, views)

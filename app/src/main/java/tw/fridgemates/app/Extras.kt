@@ -81,6 +81,13 @@ internal fun RecognitionTools(photo: String, enabled: Boolean, owner: String, de
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { lookup(it, result.formatName) }
     }
+    val route = (androidx.activity.compose.LocalActivity.current as? MainActivity)?.shortcut
+    LaunchedEffect(route?.value) {
+        if (route?.value == "launchScan") {
+            route.value = null
+            scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.PRODUCT_CODE_TYPES).setBeepEnabled(false))
+        }
+    }
     if (samples) AlertDialog(
         onDismissRequest = { samples = false },
         title = { Text("測試商品條碼") },

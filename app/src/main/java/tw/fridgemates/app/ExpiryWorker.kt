@@ -91,7 +91,8 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val quiet = isQuietHour(now.hour, start, end)
         val muted = prefs.getBoolean("quiet", false) && quiet
         manager.createNotificationChannel(NotificationChannel("expiry", "到期與清櫃提醒", NotificationManager.IMPORTANCE_DEFAULT))
-        val intent = PendingIntent.getActivity(applicationContext, 0, Intent(applicationContext, MainActivity::class.java),
+        val intent = PendingIntent.getActivity(applicationContext, 0, Intent(applicationContext, MainActivity::class.java)
+            .putExtra("shortcut", "alerts").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun show(id: Int, count: Int, title: String, summary: String, onceDaily: Boolean = true) {
             val key = "last-" + (uid ?: "local") + "-" + id

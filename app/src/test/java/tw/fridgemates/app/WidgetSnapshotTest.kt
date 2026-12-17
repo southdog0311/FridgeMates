@@ -4,6 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WidgetSnapshotTest {
+    @Test fun notificationScopeAndWidgetHeight() {
+        assertEquals(listOf(0, 1, 3), listOf(125, 200, 300).map(::widgetRows))
+        val foods = demoFoods(21000)
+        val uid = foods.first { it.id == "berries" }.ownerId
+        assertEquals(listOf("berries", "yogurt"), alertsFor(foods, uid, 21003).map { it.id })
+    }
     @Test fun templatesAndRequestsStayScoped() {
         val foods = demoFoods(21000)
         val toast = foods.first { it.id == "toast" }

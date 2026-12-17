@@ -44,6 +44,7 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
     LazyColumn(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
         when (page) {
+            Page.ALERTS -> item { AlertCenter(board, vm, go) }
             Page.TEAM -> if (group != null) item { TeamPanel(board,vm,group,invite) }
             Page.SHELVES -> {
                 item {

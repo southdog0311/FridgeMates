@@ -86,6 +86,7 @@ internal fun rememberBoard(store: FoodStore): SpaceBoard {
 }
 
 internal enum class Page(val label: String, val icon: Int) {
+    ALERTS("通知中心", R.drawable.ic_alert),
     HOME("首頁", R.drawable.ic_home), SHELVES("食物櫃", R.drawable.ic_fridge),
     FEED("動態", R.drawable.ic_history), ME("我的", R.drawable.ic_person),
     SHOP("共用採購", R.drawable.ic_bag), TEAM("空間成員", R.drawable.ic_group),
