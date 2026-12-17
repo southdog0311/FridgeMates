@@ -51,10 +51,11 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
         WidgetSnapshot.fromFoods(if (cloud) rows.filter { it.ownerId == vm.ownerId } else rows,
             widgetDay, widgetHorizon)
     }
-    LaunchedEffect(widgetCounts, cloud, demoActions != null, store.groupId) {
-        if (widgetCounts != null && demoActions == null && PantryWidget.isInstalled(context)) {
-            if (cloud) requestWidgetUpdate(context)
-            else storeWidgetSnapshot(context, widgetCounts)
+    val boardChange = if (cloud) board.rows.filter { it.kind in listOf("ask", "notice", "schedule") }.maxOfOrNull { it.at } else null
+    LaunchedEffect(widgetCounts, boardChange, cloud, demoActions != null, store.groupId) {
+        if (widgetCounts != null && demoActions == null) {
+            if (!cloud && PantryWidget.isInstalled(context)) storeWidgetSnapshot(context, widgetCounts)
+            requestWidgetUpdate(context)
         }
     }
     var chooseMember by remember { mutableStateOf(false) }

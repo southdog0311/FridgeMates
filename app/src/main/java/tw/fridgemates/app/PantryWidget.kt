@@ -22,6 +22,7 @@ class PantryWidget : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        armReminder(context)
         refresh(context)
         requestWidgetUpdate(context)
     }
@@ -59,5 +60,10 @@ class PantryWidget : AppWidgetProvider() {
 
 internal fun requestWidgetUpdate(context: Context) {
     WorkManager.getInstance(context).enqueueUniqueWork("refresh-reminders",
-        ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ExpiryWorker>().build())
+        ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ExpiryWorker>()
+            .apply {
+                if (android.os.Build.VERSION.SDK_INT >= 31)
+                    setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            }
+            .build())
 }
