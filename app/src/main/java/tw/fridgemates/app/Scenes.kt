@@ -1,5 +1,6 @@
 package tw.fridgemates.app
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -27,6 +28,24 @@ internal enum class Scene(val title: String, val art: Int, val light: Color, val
 }
 
 internal val LocalScene = compositionLocalOf { Scene.Orchard }
+internal val LocalSimple = compositionLocalOf { false }
+private val LocalSimpleAction = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
+
+@Composable
+internal fun SimpleSwitch() {
+    val simple = LocalSimple.current
+    val update = LocalSimpleAction.current
+    Row(Modifier.fillMaxWidth().toggleable(simple, role = androidx.compose.ui.semantics.Role.Switch,
+        onValueChange = update).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("精簡模式", style = MaterialTheme.typography.titleSmall)
+            Text(if (simple) "點食物展開操作，關閉即可恢復完整版" else "簡化首頁、食物卡和新增表單",
+                style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+        Switch(simple, null)
+    }
+}
+
 internal val LocalNight = compositionLocalOf { false }
 private val LocalNightAction = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
@@ -54,8 +73,10 @@ internal fun SceneProvider(content: @Composable () -> Unit) {
             prefs.edit().putString("scene", scene.name).apply()
         }
     }
+    var simple by remember(prefs) { mutableStateOf(prefs.getBoolean("simple", false)) }
     var night by remember(prefs) { mutableStateOf(prefs.getBoolean("night", false)) }
     CompositionLocalProvider(LocalScene provides current, LocalSelectScene provides select,
+        LocalSimple provides simple, LocalSimpleAction provides { simple = it; prefs.edit().putBoolean("simple", it).apply() },
         LocalNight provides night, LocalNightAction provides { night = it; prefs.edit().putBoolean("night", it).apply() },
         content = content)
 }

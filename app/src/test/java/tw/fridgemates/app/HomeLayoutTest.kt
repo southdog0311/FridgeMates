@@ -6,6 +6,12 @@ import java.time.YearMonth
 import java.time.ZoneOffset
 
 class HomeLayoutTest {
+    @Test fun simpleRowShowsOwnerQuantityAndReservation() {
+        val food = demoFoods(21000).first().copy(location = "冷藏", ownerName = "安", quantity = 2)
+        assertEquals("冷藏 · 安 · 2 份", simpleFoodDetail(food, false))
+        assertEquals("冷藏 · 安 · 2 份 · 已預留", simpleFoodDetail(food, true))
+    }
+
     @Test fun orderRecoversFromOldPreferences() {
         assertEquals(listOf(HomeBlock.REPORT, HomeBlock.SUMMARY, HomeBlock.TOOLS, HomeBlock.DUE),
             homeOrder("REPORT,invalid,REPORT"))

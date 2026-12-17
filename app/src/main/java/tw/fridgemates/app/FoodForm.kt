@@ -37,6 +37,8 @@ internal fun FoodForm(
     } }
     var scannedCode by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var showDatePicker by rememberSaveable(id) { mutableStateOf(false) }
+    val simple = LocalSimple.current
+    var options by rememberSaveable(id) { mutableStateOf(false) }
     val locked = busy || vm.processing
     val preferenceKey = iconPref(vm.name)
     var iconChoice by rememberSaveable(preferenceKey) {
@@ -72,9 +74,9 @@ internal fun FoodForm(
                 Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (food == null) {
-                        Row { TextButton(onClick = bulk, enabled = !locked) { Text("批次新增") } }
+                        if (!simple) Row { TextButton(onClick = bulk, enabled = !locked) { Text("批次新增") } }
                         RecognitionTools(vm.photo, !locked, ownerId, demo, { scannedCode = it }) { vm.name = it.take(80); clear("name") }
-                        if (recent.isNotEmpty()) {
+                        if ((!simple || options) && recent.isNotEmpty()) {
                             Text("最近新增", style = MaterialTheme.typography.labelMedium, color = Muted)
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 recent.filterNot { it.trashed }.sortedByDescending { it.createdAt }.distinctBy { it.name }.take(6).forEach { candidate ->
@@ -94,7 +96,7 @@ internal fun FoodForm(
                     }
                     FoodField("食物名稱", vm.name, { vm.name = it; clear("name") }, locked,
                         R.drawable.ic_bowl, message("name"), "例如：無糖豆漿")
-                    if (vm.name.isNotBlank() && vm.photo.isBlank()) {
+                    if (!simple && vm.name.isNotBlank() && vm.photo.isBlank()) {
                         FoodIconPicker(vm.name, iconChoice, !locked) { iconChoice = it }
                     }
                     FoodField("你的名字", vm.ownerName, { vm.ownerName = it; clear("owner") }, locked,
@@ -156,9 +158,18 @@ internal fun FoodForm(
                         }
                     } else Text("剩餘 ${food.quantity} 份，請在清單上記錄取用。")
                     HorizontalDivider()
-                    Text("照片（選填）", style = MaterialTheme.typography.titleSmall)
-                    PhotoEditor(vm.photo, !locked, { vm.photo = it }, { vm.processing = it })
-                    if (vm.processing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (simple) TextButton(enabled = !locked, onClick = { options = !options }) {
+                        Text(if (options) "收合更多設定" else "更多設定 · 照片與圖示")
+                    }
+                    if (!simple || options) {
+                        if (simple && food == null) TextButton(onClick = bulk, enabled = !locked) { Text("批次新增") }
+                        if (simple && vm.name.isNotBlank() && vm.photo.isBlank()) {
+                            FoodIconPicker(vm.name, iconChoice, !locked) { iconChoice = it }
+                        }
+                        Text("照片（選填）", style = MaterialTheme.typography.titleSmall)
+                        PhotoEditor(vm.photo, !locked, { vm.photo = it }, { vm.processing = it })
+                        if (vm.processing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
                 }
             }
         }

@@ -31,7 +31,9 @@ internal fun LayoutSettings(board: SpaceBoard) {
     var order by remember(board) { mutableStateOf(homeOrder(prefs.getString("homeOrder", null))) }
     var visible by remember(board) { mutableStateOf(board.blocks()) }
     Pane {
-        Text("我的首頁", style = MaterialTheme.typography.titleMedium)
+        SimpleSwitch()
+        HorizontalDivider()
+        Text("完整版首頁", style = MaterialTheme.typography.titleMedium)
         Text("選擇清單上方的內容，設定只套用到本機的這個空間。", color = Muted)
         order.forEachIndexed { index, block ->
             key(block) {

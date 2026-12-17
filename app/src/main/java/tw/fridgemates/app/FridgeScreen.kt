@@ -27,6 +27,10 @@ import java.time.format.DateTimeFormatter
 fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
     exitGuest: (() -> Unit)? = null, group: FridgeGroup? = null,
     onGroups: () -> Unit = {}, onInvite: () -> Unit = {}, openDemo: (() -> Unit)? = null, demoActions: DemoActions? = null) {
+    val simple = LocalSimple.current
+    var expandedFood by androidx.compose.runtime.saveable.rememberSaveable(simple, store.ownerId, store.groupId) {
+        mutableStateOf<String?>(null)
+    }
     val cloud = signOut != null
     val collaborative = cloud || demoActions != null
     val board = rememberBoard(store as FoodStore)
@@ -124,6 +128,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BrandHeader()
+                SimpleSwitch()
                 Text(title, style = MaterialTheme.typography.headlineMedium)
                 Text(email ?: "本機儲存", color = Muted, style = MaterialTheme.typography.bodyMedium)
                 HorizontalDivider()
@@ -179,10 +184,10 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                 if (page == Page.HOME) IconButton(onClick = { go(Page.ALERTS) }) {
                     Glyph(R.drawable.ic_alert, "通知中心", Forest)
                 }
-                if (group != null && page == Page.HOME) {
+                if (!simple && group != null && page == Page.HOME) {
                     IconButton(onClick = ::invite) { Glyph(R.drawable.ic_invite, "邀請夥伴", Forest, 24) }
                 }
-                if (demoActions != null && page == Page.HOME) IconButton(onClick = { chooseMember = true }) {
+                if (!simple && demoActions != null && page == Page.HOME) IconButton(onClick = { chooseMember = true }) {
                     Glyph(R.drawable.ic_group, "切換體驗成員", Forest)
                 }
                 if (page == Page.HOME) IconButton(onClick = {
@@ -212,7 +217,14 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
             ) {
-                if (!vm.historyTab) board.blocks().forEach { block ->
+                if (!vm.historyTab && simple) item("simple-header") {
+                    OrchardPanel(title, when {
+                        demoActions != null -> "體驗空間 · " + demoActions.members[demoActions.actor].orEmpty()
+                        cloud -> vm.syncStatus
+                        else -> "本機儲存"
+                    }, customTitle = group != null, scene = Scene.entries.find { it.name == board.rows.firstOrNull { row -> row.id == "cover" }?.text } ?: LocalScene.current)
+                }
+                if (!vm.historyTab && !simple) board.blocks().forEach { block ->
                     when (block) {
                         HomeBlock.SUMMARY -> item("home-summary") {
                             OrchardPanel(title, if (demoActions != null) "體驗空間 · " + demoActions.members[demoActions.actor].orEmpty() else if (cloud) "共用空間  ·  " + vm.syncStatus else "本機儲存", customTitle = group != null, scene = Scene.entries.find { it.name == board.rows.firstOrNull { row -> row.id == "cover" }?.text } ?: LocalScene.current) {
@@ -328,7 +340,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                                     color = Forest, style = MaterialTheme.typography.labelMedium)
                             }
                             Spacer(Modifier.weight(1f))
-                            Text("依到期日排序", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text(if (simple) "點選食物展開" else "依到期日排序", color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     if (vm.foods == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -353,11 +365,18 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                         }
                     }
                     items(shown, key = { it.id }) { food ->
+                        if (simple && expandedFood != food.id) {
+                            SimpleFoodRow(food, board, vm.today) { expandedFood = food.id }
+                            return@items
+                        }
                         val owns = food.ownerId == vm.ownerId
                         val canManage = vm.canManage(food)
                         OutlinedCard(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = MaterialTheme.shapes.large) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (simple) TextButton(onClick = { expandedFood = null }, modifier = Modifier.align(Alignment.End)) {
+                                    Text("收合")
+                                }
                                 if (food.photo.isNotBlank()) FoodPhoto(food.photo, food.name, Modifier.clip(MaterialTheme.shapes.small))
                                 val status = freshness(food.expiryDay, vm.today)
                                 val scheme = MaterialTheme.colorScheme
