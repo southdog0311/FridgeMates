@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -199,36 +200,65 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
             LaunchedEffect(page) { list.scrollToItem(0) }
             Box(Modifier.weight(1f)) {
             if (page != Page.HOME && page != Page.HISTORY) {
-                key(page) { MorePages(page, board, vm, group ?: demoActions?.group, ::go, ::invite) }
+                key(page) {
+                    val enter = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) { enter.animateTo(1f, androidx.compose.animation.core.tween(200)) }
+                    Box(Modifier.fillMaxSize().graphicsLayer {
+                        alpha = enter.value
+                        translationY = (1f - enter.value) * 12.dp.toPx()
+                    }) {
+                        MorePages(page, board, vm, group ?: demoActions?.group, ::go, ::invite)
+                    }
+                }
             } else LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 16.dp), state = list,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
             ) {
-                if (!vm.historyTab) item {
-                    OrchardPanel(title, if (demoActions != null) "展示空間 · " + demoActions.members[demoActions.actor].orEmpty() else if (cloud) "共用空間  ·  " + vm.syncStatus else "本機儲存", customTitle = group != null, scene = Scene.entries.find { it.name == board.rows.firstOrNull { row -> row.id == "cover" }?.text } ?: LocalScene.current) {
-                        Spacer(Modifier.height(12.dp))
-                        HorizontalDivider(color = Champagne.copy(alpha = .32f))
-                        Spacer(Modifier.height(8.dp))
-                        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            fun choose(target: FoodFilter) {
-                                focus.clearFocus()
-                                vm.selectInventory(target)
+                if (!vm.historyTab) board.blocks().forEach { block ->
+                    when (block) {
+                        HomeBlock.SUMMARY -> item("home-summary") {
+                            OrchardPanel(title, if (demoActions != null) "展示空間 · " + demoActions.members[demoActions.actor].orEmpty() else if (cloud) "共用空間  ·  " + vm.syncStatus else "本機儲存", customTitle = group != null, scene = Scene.entries.find { it.name == board.rows.firstOrNull { row -> row.id == "cover" }?.text } ?: LocalScene.current) {
+                                Spacer(Modifier.height(12.dp))
+                                HorizontalDivider(color = Champagne.copy(alpha = .32f))
+                                Spacer(Modifier.height(8.dp))
+                                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    fun choose(target: FoodFilter) {
+                                        focus.clearFocus()
+                                        vm.selectInventory(target)
+                                    }
+                                    SummaryMetric(active.size, "全部庫存", R.drawable.ic_fridge, Modifier.weight(1f),
+                                        Color(0xFF99EACA), !vm.hasFilters) { choose(FoodFilter.ALL) }
+                                    SummaryMetric(active.count { freshness(it.expiryDay, vm.today) == Freshness.SOON },
+                                        "即將過期", R.drawable.ic_clock, Modifier.weight(1f),
+                                        Color(0xFFFFC681), vm.filter == FoodFilter.SOON) { choose(FoodFilter.SOON) }
+                                    SummaryMetric(active.count { freshness(it.expiryDay, vm.today) == Freshness.EXPIRED },
+                                        "已過期", R.drawable.ic_alert, Modifier.weight(1f),
+                                        Color(0xFFFFB6AF), vm.filter == FoodFilter.EXPIRED) { choose(FoodFilter.EXPIRED) }
+                                }
                             }
-                            SummaryMetric(active.size, "全部庫存", R.drawable.ic_fridge, Modifier.weight(1f),
-                                Color(0xFF99EACA), !vm.hasFilters) { choose(FoodFilter.ALL) }
-                            SummaryMetric(active.count { freshness(it.expiryDay, vm.today) == Freshness.SOON },
-                                "即將過期", R.drawable.ic_clock, Modifier.weight(1f),
-                                Color(0xFFFFC681), vm.filter == FoodFilter.SOON) { choose(FoodFilter.SOON) }
-                            SummaryMetric(active.count { freshness(it.expiryDay, vm.today) == Freshness.EXPIRED },
-                                "已過期", R.drawable.ic_alert, Modifier.weight(1f),
-                                Color(0xFFFFB6AF), vm.filter == FoodFilter.EXPIRED) { choose(FoodFilter.EXPIRED) }
+                        }
+                        HomeBlock.TOOLS -> item("home-tools") {
+                            PantryActions(remember(vm.foods, board.uid) { frequentFoods(all, board.uid) },
+                                { if (!vm.busy) vm.duplicate(it) }, ::go)
+                        }
+                        HomeBlock.DUE -> item("home-due") {
+                            val due = alertsFor(active, board.uid, vm.today.toEpochDay())
+                            Pane {
+                                Shortcut(R.drawable.ic_clock, "今天要留意 · ${due.size} 項",
+                                    due.take(3).joinToString("、") { it.name }.ifBlank { "沒有逾期或今天到期的食物" }) { go(Page.ALERTS) }
+                            }
+                        }
+                        HomeBlock.REPORT -> item("home-report") {
+                            val totals = remember(vm.foods, vm.today) {
+                                weekTotals(all.flatMap { it.effectiveEvents() }, java.time.YearMonth.from(vm.today), ZoneId.systemDefault())
+                            }
+                            Pane {
+                                Shortcut(R.drawable.ic_chart, "本月概況",
+                                    "已享用 ${totals.sumOf { it.used }} 份   ·   丟棄 ${totals.sumOf { it.wasted }} 份") { go(Page.STATS) }
+                            }
                         }
                     }
-                }
-                if (!vm.historyTab) item {
-                    PantryActions(remember(vm.foods, board.uid) { frequentFoods(all, board.uid) },
-                        { if (!vm.busy) vm.duplicate(it) }, ::go)
                 }
                 if (cloud && (vm.historyTab || vm.retryAvailable)) item {
                     if (vm.historyTab) Text(vm.syncStatus, color = Muted)

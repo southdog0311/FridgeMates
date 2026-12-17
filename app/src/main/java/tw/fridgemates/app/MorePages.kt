@@ -121,7 +121,7 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
                 }
                 item { Pane {
                     Shortcut(R.drawable.ic_person,"我的食物 · ${mine.size} 筆","${mine.count { it.expiryDay <= vm.today.toEpochDay()+3 }} 筆即期或過期",mineOnly)
-                    listOf(Page.SETTINGS,Page.STATS,Page.COOK,Page.BIN).forEach { dest ->
+                    listOf(Page.SETTINGS,Page.ALERTS,Page.STATS,Page.COOK,Page.BIN).forEach { dest ->
                         Shortcut(dest.icon,dest.label) { go(dest) }
                     }
                 } }
@@ -281,6 +281,7 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
                         val used=(total-waste).toFloat()/total
                         Text("利用率 ${(used*100).toInt()}%",style=MaterialTheme.typography.headlineLarge)
                         LinearProgressIndicator(progress={used},modifier=Modifier.fillMaxWidth())
+                        MonthChart(events, month)
                     } else Text("本月尚無取用或丟棄紀錄")
                     Text("已取用或吃完 ${total-waste} 份   ·   丟棄 $waste 份")
                     Text("利用率以取用與吃完份數除以當月處理總份數，不含回收桶。",style=MaterialTheme.typography.bodySmall,color=Muted)
@@ -288,7 +289,10 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
             }
             Page.BULK -> item { BulkPanel(board,vm,go) }
             Page.COOK -> item { RecipePanel(usableRecipeFoods(active, board.uid, vm.today)) }
-            Page.SETTINGS -> item { ReminderSettings() }
+            Page.SETTINGS -> {
+                item { LayoutSettings(board) }
+                item { ReminderSettings() }
+            }
             else -> Unit
         }
     }
