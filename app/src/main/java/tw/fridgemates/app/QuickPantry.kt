@@ -11,7 +11,7 @@ internal fun frequentFoods(rows: List<Food>, owner: String) = rows
     .take(5).map { group -> group.maxBy { it.createdAt } }
 
 internal fun pendingRequests(food: Food, rows: List<Entry>) = rows.filter {
-    food.tag == "ASK" && it.kind == "ask" && it.text == food.id && it.author != food.ownerId
+    food.tag == "ASK" && it.kind == "ask" && it.text == food.id && it.author != food.ownerId && it.answer(food, rows) == null
 }.distinctBy { it.author }
 
 // The open space already has its own food and board listeners.

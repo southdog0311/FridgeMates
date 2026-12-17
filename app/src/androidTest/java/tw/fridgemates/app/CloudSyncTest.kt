@@ -76,7 +76,22 @@ class CloudSyncTest {
                 memberStore.undo(updated, updated.events().single().operationId)
                 val restored = ownerStore.syncEvents().filterIsInstance<SyncEvent.Server>()
                     .first { it.foods.any { food -> food.id == shared.id && food.quantity == 2 } }
-                assertEquals(listOf("TAKE", "UNDO"), restored.foods.single { it.id == shared.id }.events().map { it.kind })
+                val current = restored.foods.single { it.id == shared.id }
+                assertEquals(listOf("TAKE", "UNDO"), current.events().map { it.kind })
+                val board = SpaceBoard(context, ownerStore)
+                board.decide(current)
+                assertTrue(runCatching {
+                    memberStore.act(current, FoodAction.TAKE, "Member", UUID.randomUUID().toString())
+                }.isFailure)
+                val item = shared.copy(id = "askme", shared = false, tag = "ASK")
+                ownerStore.save(item, false)
+                val ask = Entry("ask_test", "ask", item.id, "please", member, System.currentTimeMillis())
+                SpaceBoard(context, memberStore).put("ask", item.id, ask.value, ask.id, ask.at)
+                board.decide(item, ask, true)
+                assertTrue(runCatching { board.decide(item, ask, true) }.isFailure)
+                val after = ownerStore.syncEvents().filterIsInstance<SyncEvent.Server>()
+                    .first { it.foods.any { f -> f.id == item.id && f.quantity == 1 } }
+                assertFalse(after.foods.single { it.id == item.id }.shared)
             }
         } finally {
             ownerDb.close()

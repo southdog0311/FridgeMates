@@ -192,7 +192,7 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
                 } }
                 if(candidates.isEmpty()) item { Text("目前沒有待清理的食物。") }
                 items(candidates,key={it.id}) { food ->
-                    val plan=notes.find { it.kind=="plan" && it.text==food.id && it.at>=food.lastChanged() }
+                    val plan=notes.find { it.kind=="plan" && !it.id.startsWith("plan_reply_") && !it.id.startsWith("plan_hold_") && it.text==food.id && it.at>=food.lastChanged() }
                     Pane {
                         Text(food.name,style=MaterialTheme.typography.titleMedium)
                         Text("${food.ownerName}  ·  ${food.location}  ·  ${plan?.value ?: "待回覆"}")
@@ -224,8 +224,8 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
                         val label=when(e.kind) {
                             "profile" -> "$name 更新了名片"
                             "notice" -> if(row?.ownerId==board.uid) "清櫃提醒 · ${row.name}" else null
-                            "ask" -> if(row?.ownerId==board.uid) "$name 想取用 ${row.name}，請與對方確認" else null
-                            "plan" -> if(row!=null) "$name 預計${e.value} · ${row.name}" else null
+                            "ask" -> if(row?.ownerId==board.uid && e in pendingRequests(row,notes)) "$name 想取用 ${row.name}，請與對方確認" else null
+                            "plan" -> if(e.id.startsWith("plan_reply_") || e.id.startsWith("plan_hold_")) null else if(row!=null) "$name 預計${e.value} · ${row.name}" else null
                             "buy" -> "$name 更新採購 · ${e.text}"
                             else -> null
                         }

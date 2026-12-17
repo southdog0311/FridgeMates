@@ -349,7 +349,8 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                                             style = MaterialTheme.typography.labelMedium, color = accent)
                                     }
                                 }
-                                val access = if (!collaborative) "" else "  ·  " + food.accessLabel()
+                                val held = food.hold(board.rows) != null
+                                val access = if (held) "  ·  已預留" else if (!collaborative) "" else "  ·  " + food.accessLabel()
                                 Text("${food.location}  ·  ${food.ownerName}$access",
                                     color = Muted, style = MaterialTheme.typography.bodyMedium)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -363,7 +364,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                                     if (requests.isNotEmpty()) {
                                         Text(requests.joinToString("、") { board.name(it.author) } + " 想取用",
                                             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                        TextButton(enabled = !vm.busy, onClick = { vm.edit(food) }) { Text("調整全體取用方式") }
+                                        TextButton(enabled = !vm.busy, onClick = { go(Page.ALERTS) }) { Text("處理取用申請") }
                                     }
                                 }
                                 if (owns || food.shared || food.tag == "ASK" || canManage || food.events().isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -383,6 +384,12 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                                             Glyph(R.drawable.ic_more, "${food.name}的更多操作")
                                         }
                                         DropdownMenu(open, { open = false }) {
+                                            if (owns) DropdownMenuItem(text = {
+                                                Text(if (held) "解除預留並恢復取用方式" else "預留全部給自己")
+                                            }, enabled = !vm.busy, onClick = {
+                                                open = false
+                                                vm.manage(if (held) "解除預留" else "預留") { board.decide(food) }
+                                            })
                                             if (owns) DropdownMenuItem(text = { Text("複製新增") },
                                                 leadingIcon = { Glyph(R.drawable.ic_copy) }, onClick = { open = false; vm.duplicate(food) })
                                             if (owns) DropdownMenuItem(leadingIcon = { Glyph(R.drawable.ic_edit) },

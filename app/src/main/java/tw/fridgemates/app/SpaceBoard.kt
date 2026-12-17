@@ -58,9 +58,9 @@ internal class SpaceBoard(context: Context, val store: FoodStore) {
         rows = next
         prefs.edit().putString("rows", Gson().toJson(next)).apply()
     }
-    suspend fun put(kind: String, text: String, value: String = "", id: String = kind + "_" + randomCode()) {
+    suspend fun put(kind: String, text: String, value: String = "", id: String = kind + "_" + randomCode(), now: Long = System.currentTimeMillis()) {
         require(text.isNotBlank() && text.length <= 160 && value.length <= 160)
-        val now = System.currentTimeMillis()
+
         if (notes == null) local(listOf(Entry(id, kind, text, value, uid, now)) + rows.filterNot { it.id == id })
         else notes.document(id).set(mapOf("kind" to kind, "text" to text, "value" to value,
             "author" to uid, "at" to now)).await()
