@@ -29,7 +29,7 @@ internal fun Food.needsReview(today: LocalDate) = expiryDay < today.toEpochDay()
 
 @Composable
 internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group: FridgeGroup?,
-    go: (Page) -> Unit, invite: () -> Unit) {
+    go: (Page) -> Unit, invite: () -> Unit, openDemo: (() -> Unit)?) {
     val active = vm.active
     val mine = active.filter { it.ownerId == board.uid }
     val store = board.store
@@ -292,6 +292,31 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
             Page.SETTINGS -> {
                 item { LayoutSettings(board) }
                 item { ReminderSettings() }
+                item {
+                    var about by rememberSaveable { mutableStateOf(false) }
+                    Pane {
+                        Shortcut(R.drawable.ic_fridge, "關於 FridgeMates") { about = true }
+                    }
+                    if (about) AlertDialog(
+                        onDismissRequest = { about = false },
+                        title = { Wordmark() },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("一櫃子的日常", style = MaterialTheme.typography.titleMedium)
+                                if (openDemo != null) {
+                                    HorizontalDivider()
+                                    Text("用範例食物試試多人管理。體驗資料只存在這台裝置，和你的清單分開。",
+                                        style = MaterialTheme.typography.bodyMedium, color = Muted)
+                                    Shortcut(R.drawable.ic_fridge, "體驗空間") {
+                                        about = false
+                                        openDemo()
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { about = false }) { Text("關閉") } }
+                    )
+                }
             }
             else -> Unit
         }

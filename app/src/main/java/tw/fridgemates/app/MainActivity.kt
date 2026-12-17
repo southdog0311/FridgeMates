@@ -93,13 +93,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             FridgeMatesTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    if (demoOpen.value) {
+                    if (auth != null) {
+                        CloudSession(database, requireNotNull(app.firestore), auth, demoOpen.value,
+                            { demoOpen.value = false }) { demoOpen.value = true }
+                    } else if (demoOpen.value) {
                         DemoPantry(database) { demoOpen.value = false }
-                    } else if (auth == null) {
+                    } else {
                         val store = remember { FoodStore(database, null, LOCAL_OWNER) }
                         FridgeScreen(store, null, null, openDemo = { demoOpen.value = true })
-                    } else {
-                        CloudSession(database, requireNotNull(app.firestore), auth) { demoOpen.value = true }
                     }
                 }
             }
@@ -114,7 +115,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun CloudSession(database: FoodDatabase, firestore: FirebaseFirestore, auth: FirebaseAuth, openDemo: () -> Unit) {
+private fun CloudSession(database: FoodDatabase, firestore: FirebaseFirestore, auth: FirebaseAuth, inDemo: Boolean, exitDemo: () -> Unit, openDemo: () -> Unit) {
     val repository = remember(auth) { FirebaseAuthRepository(auth) }
     val vm = screenModel<AuthViewModel>("session") { AuthViewModel(repository) }
     val context = LocalContext.current
@@ -132,6 +133,7 @@ private fun CloudSession(database: FoodDatabase, firestore: FirebaseFirestore, a
         if (PantryWidget.isInstalled(context)) requestWidgetUpdate(context)
     }
     when {
+        inDemo -> DemoPantry(database, exitDemo)
         account != null -> key(account.uid) {
             val groups = remember(firestore) { FirestoreGroupRepository(firestore) }
             GroupsScreen(account, groups, { group ->
@@ -177,11 +179,7 @@ private fun SignInScreen(vm: AuthViewModel, onGuest: () -> Unit, openDemo: () ->
         ) {
             BrandHeader { ScenePicker(compact = true) }
             OrchardPanel("大家的食物櫃", "冰箱、零食架，一份清單就夠。")
-            OutlinedButton(onClick = openDemo, modifier = Modifier.fillMaxWidth()) {
-                Glyph(R.drawable.ic_fridge, size = 18)
-                Spacer(Modifier.width(8.dp))
-                Text("打開展示冰箱")
-            }
+
             OutlinedCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("登入 FridgeMates", style = MaterialTheme.typography.titleLarge)
@@ -225,7 +223,11 @@ private fun SignInScreen(vm: AuthViewModel, onGuest: () -> Unit, openDemo: () ->
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = onGuest, enabled = !vm.busy) { Text("先用訪客模式"); Glyph(R.drawable.ic_next, size = 18) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onGuest, enabled = !vm.busy) { Text("先用訪客模式") }
+                    Text("·", color = Muted)
+                    TextButton(onClick = openDemo, enabled = !vm.busy) { Text("先體驗看看", color = Muted) }
+                }
                 Text("訪客清單只存於本機，登入才能與夥伴共用。",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
             }

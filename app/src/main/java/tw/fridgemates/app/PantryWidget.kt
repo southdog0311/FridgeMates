@@ -45,7 +45,7 @@ class PantryWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.pantry_widget)
             views.setTextViewText(R.id.widget_count, if (soon < 0) "—" else soon.toString())
             views.setTextViewText(R.id.widget_expired, if (expired < 0) "—" else expired.toString())
-            views.setTextViewText(R.id.widget_caption, if (demo) "展示資料" else "我的食物")
+            views.setTextViewText(R.id.widget_caption, if (demo) "體驗資料" else "我的食物")
             views.setTextViewText(R.id.widget_footer, context.getString(
                 if (demo) R.string.widget_open_demo else R.string.widget_open))
             val intent = Intent(context, MainActivity::class.java)

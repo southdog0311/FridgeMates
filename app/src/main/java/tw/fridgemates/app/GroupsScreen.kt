@@ -49,7 +49,7 @@ fun GroupsScreen(account: Account, repository: GroupRepository,
             dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("取消") } },
         )
         OrchardPanel("共用空間", "從早晨的鮮奶，到午後的餅乾。")
-        TextButton(onClick = openDemo) { Text("打開展示冰箱") }
+
         Text("我的空間", style = MaterialTheme.typography.titleMedium)
         if (vm.groups.isEmpty()) {
             OutlinedCard(colors = CardDefaults.cardColors(containerColor = Sage), modifier = Modifier.fillMaxWidth()) {

@@ -65,7 +65,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
     val title = if (demoActions != null) demoActions.group.name else group?.name ?: if (exitGuest != null) "訪客清單" else "我的食物"
     if (chooseMember && demoActions != null) AlertDialog(
         onDismissRequest = { chooseMember = false },
-        title = { Text("切換展示成員") },
+        title = { Text("切換體驗成員") },
         text = {
             Column {
                 demoActions.members.forEach { (id, name) ->
@@ -131,20 +131,17 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                     TextButton(onClick = {
                         preview = !preview
                         setWidgetPreview(context, preview)
-                    }) { Text(if (preview) "小工具改回我的食物" else "讓小工具顯示展示資料") }
-                    TextButton(onClick = { navigate { chooseMember = true } }) { Text("切換展示成員") }
-                    ConfirmChoice("重設展示空間", "還原示範食物、採購、清櫃和動態？") { demoActions.reset() }
-                    TextButton(onClick = demoActions.exit) { Text("離開展示") }
+                    }) { Text(if (preview) "小工具改回我的食物" else "讓小工具顯示體驗資料") }
+                    TextButton(onClick = { navigate { chooseMember = true } }) { Text("切換體驗成員") }
+                    ConfirmChoice("重設體驗空間", "還原示範食物、採購、清櫃和動態？") { demoActions.reset() }
+                    TextButton(onClick = demoActions.exit) { Text("離開體驗空間") }
                 }
                 Page.entries.filter { it != Page.TEAM || collaborative }.forEach { target ->
                     NavigationDrawerItem(icon = { Glyph(target.icon) }, label = { Text(target.label) },
                         selected = page == target, onClick = { navigate { go(target) } })
                 }
                 ScenePicker()
-                if (demoActions == null && openDemo != null) {
-                    NavigationDrawerItem(icon = { Glyph(R.drawable.ic_fridge) }, label = { Text("打開展示冰箱") },
-                        selected = false, onClick = { navigate(openDemo) })
-                }
+
                 if (group != null) {
                     NavigationDrawerItem(icon = { Glyph(R.drawable.ic_group) }, label = { Text("切換空間") }, selected = false,
                         onClick = { if (!vm.busy) navigate(onGroups) })
@@ -186,7 +183,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                     IconButton(onClick = ::invite) { Glyph(R.drawable.ic_invite, "邀請夥伴", Forest, 24) }
                 }
                 if (demoActions != null && page == Page.HOME) IconButton(onClick = { chooseMember = true }) {
-                    Glyph(R.drawable.ic_group, "切換展示成員", Forest)
+                    Glyph(R.drawable.ic_group, "切換體驗成員", Forest)
                 }
                 if (page == Page.HOME) IconButton(onClick = {
                     searchOpen = !searchOpen
@@ -207,7 +204,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                         alpha = enter.value
                         translationY = (1f - enter.value) * 12.dp.toPx()
                     }) {
-                        MorePages(page, board, vm, group ?: demoActions?.group, ::go, ::invite)
+                        MorePages(page, board, vm, group ?: demoActions?.group, ::go, ::invite, openDemo)
                     }
                 }
             } else LazyColumn(
@@ -218,7 +215,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                 if (!vm.historyTab) board.blocks().forEach { block ->
                     when (block) {
                         HomeBlock.SUMMARY -> item("home-summary") {
-                            OrchardPanel(title, if (demoActions != null) "展示空間 · " + demoActions.members[demoActions.actor].orEmpty() else if (cloud) "共用空間  ·  " + vm.syncStatus else "本機儲存", customTitle = group != null, scene = Scene.entries.find { it.name == board.rows.firstOrNull { row -> row.id == "cover" }?.text } ?: LocalScene.current) {
+                            OrchardPanel(title, if (demoActions != null) "體驗空間 · " + demoActions.members[demoActions.actor].orEmpty() else if (cloud) "共用空間  ·  " + vm.syncStatus else "本機儲存", customTitle = group != null, scene = Scene.entries.find { it.name == board.rows.firstOrNull { row -> row.id == "cover" }?.text } ?: LocalScene.current) {
                                 Spacer(Modifier.height(12.dp))
                                 HorizontalDivider(color = Champagne.copy(alpha = .32f))
                                 Spacer(Modifier.height(8.dp))

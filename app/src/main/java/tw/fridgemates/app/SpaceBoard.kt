@@ -164,7 +164,7 @@ internal fun TeamPanel(board: SpaceBoard, vm: FridgeViewModel, group: FridgeGrou
             }
             HorizontalDivider()
         } }
-        if (!realGroup) Text("展示成員可從首頁切換。", color = Muted)
+        if (!realGroup) Text("體驗成員可從首頁切換。", color = Muted)
         else if (!board.admin) ConfirmChoice("退出空間", "離開後將無法管理原有食物。請先處理個人物品。") {
             vm.manage("退出") { board.leave() }
         } else Text("退出前請先轉移管理權。", color = Muted)

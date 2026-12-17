@@ -4,7 +4,7 @@
 
 ## 先試玩
 
-安裝 Debug APK 後，點「打開展示冰箱」。三樓茶水間已放入模擬成員、食物、採購、清櫃回覆和取用紀錄。可切換角色、試用桌面小工具，並從側邊選單重設。
+登入頁下方點「先體驗看看」，或從「我的 → 首頁、提醒與外觀 → 關於 FridgeMates → 體驗空間」進入。三樓茶水間已放入模擬成員、食物、採購、清櫃回覆和取用紀錄。可切換角色、試用桌面小工具，並從側邊選單重設。
 
 - [完整體驗指南](docs/DEMO.md)
 - [商品條碼測試卡](docs/barcode-test.png)
@@ -27,7 +27,7 @@
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-APK 位於 `app/build/outputs/apk/debug/app-debug.apk`。沒有 Firebase 設定檔時可使用本機清單和展示模式。
+APK 位於 `app/build/outputs/apk/debug/app-debug.apk`。沒有 Firebase 設定檔時可使用本機清單和體驗空間。
 
 ### 啟用雲端共用
 
@@ -35,7 +35,7 @@ APK 位於 `app/build/outputs/apk/debug/app-debug.apk`。沒有 Firebase 設定�
 2. 把 Firebase 提供的 `google-services.json` 放到 `app/`。若啟用 Google 登入，也需為自己的簽章設定 SHA-1 與 OAuth 用戶端。
 3. 驗證規則後部署 `firestore.rules` 到自己的 Firebase 專案，再建置 APK。
 
-Firebase 設定檔和本機資料不納入 Git。App 的訪客資料和展示資料分開存於 Room／本機偏好設定。正式共用空間會透過 Firestore 同步。
+Firebase 設定檔和本機資料不納入 Git。App 的訪客資料和體驗資料分開存於 Room／本機偏好設定。正式共用空間會透過 Firestore 同步。
 
 ## 測試
 
