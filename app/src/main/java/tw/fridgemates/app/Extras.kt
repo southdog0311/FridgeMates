@@ -19,25 +19,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 
-internal fun foodArt(name: String): Int? = when {
-    "莓" in name || "葡萄" in name -> R.drawable.food_berry
-    "優格" in name || "乳酪" in name -> R.drawable.food_dairy
-    listOf("奶", "豆漿", "茶", "果汁", "咖啡").any { it in name } -> R.drawable.food_drink
-    listOf("麵包", "吐司", "餅").any { it in name } -> R.drawable.food_bread
-    listOf("橘", "柑", "蘋果", "柳丁").any { it in name } -> R.drawable.food_fruit
-    listOf("菜", "蔥", "椒", "番茄").any { it in name } -> R.drawable.food_leaf
-    "蛋" in name -> R.drawable.food_egg
-    else -> null
-}
 
-@Composable
-internal fun FoodTile(food: Food) {
-    Box(Modifier.size(40.dp).background(Sage, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
-        val art = remember(food.name) { foodArt(food.name) }
-        if (art == null) Glyph(R.drawable.ic_bowl, tint = Forest)
-        else Image(androidx.compose.ui.res.painterResource(art), null)
-    }
-}
 
 @Composable
 internal fun RecognitionTools(photo: String, enabled: Boolean, owner: String, demo: Boolean,

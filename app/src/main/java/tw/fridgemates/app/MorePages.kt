@@ -66,7 +66,7 @@ internal fun MorePages(page: Page, board: SpaceBoard, vm: FridgeViewModel, group
                                 if (foods.isEmpty()) Text("空層架",color=Muted)
                                 foods.take(10).forEach { food ->
                                     Column(Modifier.width(74.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                        FoodTile(food)
+                                        FoodTile(food, board)
                                         Text(food.name, maxLines=1, style=MaterialTheme.typography.bodySmall,
                                             overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     }

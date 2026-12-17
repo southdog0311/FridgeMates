@@ -26,7 +26,7 @@ private val pickerYears = 1900..2100
 @Composable
 internal fun FoodForm(
     id: String, food: Food?, cloud: Boolean, ownerId: String, busy: Boolean,
-    error: String?, dismiss: () -> Unit, locations: List<String>, board: SpaceBoard, template: Food?, recent: List<Food>, bulk: () -> Unit, demo: Boolean, save: (Food, String?) -> Unit,
+    error: String?, dismiss: () -> Unit, locations: List<String>, board: SpaceBoard, template: Food?, recent: List<Food>, bulk: () -> Unit, demo: Boolean, save: (Food, String?, String?) -> Unit,
 ) {
     val vm = screenModel<FoodFormViewModel>("form:$ownerId:$id") { FoodFormViewModel(id, food, ownerId).apply {
         if (food == null) {
@@ -38,6 +38,10 @@ internal fun FoodForm(
     var scannedCode by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var showDatePicker by rememberSaveable(id) { mutableStateOf(false) }
     val locked = busy || vm.processing
+    val preferenceKey = iconPref(vm.name)
+    var iconChoice by rememberSaveable(preferenceKey) {
+        mutableStateOf(board.prefs.getString(preferenceKey, null))
+    }
 
     val scroll = rememberScrollState()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
@@ -57,7 +61,7 @@ internal fun FoodForm(
                     IconButton(onClick = dismiss, enabled = !locked) { Glyph(R.drawable.ic_close, "取消") }
                     Text(if (food == null) "新增食物" else "編輯食物", Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge)
-                    Button(onClick = { focus.clearFocus(); vm.validatedFood()?.let { board.prefs.edit().putString("place", it.location).apply(); save(it, scannedCode) } }, enabled = !locked) {
+                    Button(onClick = { focus.clearFocus(); vm.validatedFood()?.let { board.prefs.edit().putString("place", it.location).apply(); save(it, scannedCode, iconChoice) } }, enabled = !locked) {
                         Text(if (busy) "儲存中…" else "儲存")
                     }
                 }
@@ -90,6 +94,9 @@ internal fun FoodForm(
                     }
                     FoodField("食物名稱", vm.name, { vm.name = it; clear("name") }, locked,
                         R.drawable.ic_bowl, message("name"), "例如：無糖豆漿")
+                    if (vm.name.isNotBlank() && vm.photo.isBlank()) {
+                        FoodIconPicker(vm.name, iconChoice, !locked) { iconChoice = it }
+                    }
                     FoodField("你的名字", vm.ownerName, { vm.ownerName = it; clear("owner") }, locked,
                         R.drawable.ic_person, message("owner"), "清單上會顯示這個名字")
                     if (cloud) {

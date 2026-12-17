@@ -326,7 +326,7 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
                                 }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (food.photo.isBlank()) FoodTile(food)
+                                    if (food.photo.isBlank()) FoodTile(food, board)
                                     Text(food.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                     Surface(color = wash, shape = MaterialTheme.shapes.medium) {
                                         Text(expirySummary(food.expiryDay, vm.today),
@@ -409,8 +409,11 @@ fun FridgeScreen(store: FoodRepository, email: String?, signOut: (() -> Unit)?,
     vm.formId?.let { id ->
         val existing = all.firstOrNull { it.id == id && it.ownerId == vm.ownerId && it.state == "active" }
         if (!vm.editing || existing != null) {
-            FoodForm(id, existing, collaborative, vm.ownerId, vm.busy, vm.error, { vm.formId = null }, (board.zones + active.map { it.location }).distinct(), board, vm.template, all.filter { it.ownerId == board.uid }, { vm.formId = null; go(Page.BULK) }, demoActions != null) { food, barcode ->
-                vm.save(food) { if (barcode != null) BarcodeCatalog(context, vm.ownerId).remember(barcode, food.name) }
+            FoodForm(id, existing, collaborative, vm.ownerId, vm.busy, vm.error, { vm.formId = null }, (board.zones + active.map { it.location }).distinct(), board, vm.template, all.filter { it.ownerId == board.uid }, { vm.formId = null; go(Page.BULK) }, demoActions != null) { food, barcode, icon ->
+                vm.save(food) {
+                    board.prefs.edit().putString(iconPref(food.name), icon).apply()
+                    if (barcode != null) BarcodeCatalog(context, vm.ownerId).remember(barcode, food.name)
+                }
             }
         } else if (vm.foods != null) {
             AlertDialog(onDismissRequest = { vm.formId = null }, title = { Text("食物已刪除或處理完畢") },
